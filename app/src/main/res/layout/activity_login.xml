@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/loginRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/pos_bg_main"
     android:padding="20dp">
 
-    <!-- Panel Kiri: Identitas Aplikasi & Status -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardBrandInfo"
         android:layout_width="0dp"
@@ -33,10 +32,10 @@
                 android:id="@+id/tvBrandBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="#33FFFFFF"
+                android:background="@color/pos_badge_bg"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="4dp"
-                android:text="LANDSCAPE POS • D1 SYNC"
+                android:text="@string/login_badge"
                 android:textColor="@color/pos_white"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -46,7 +45,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:text="POS Kasir &amp; Backoffice"
+                android:text="@string/login_title"
                 android:textColor="@color/pos_white"
                 android:textSize="26sp"
                 android:textStyle="bold" />
@@ -56,8 +55,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Masuk menggunakan ID Toko, Username, dan PIN (SHA-256). Mode Admin membuka pengaturan tombol &amp; tema."
-                android:textColor="#E0F2FE"
+                android:text="@string/login_desc"
+                android:textColor="@color/pos_brand_sub"
                 android:textSize="14sp" />
 
             <TextView
@@ -65,8 +64,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
-                android:text="DB: pos-database • Auth: SHA-256"
-                android:textColor="#BAE6FD"
+                android:text="@string/login_meta"
+                android:textColor="@color/pos_brand_meta"
                 android:textSize="12sp" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
@@ -78,7 +77,6 @@
         android:orientation="vertical"
         app:layout_constraintGuide_percent="0.42" />
 
-    <!-- Panel Kanan: Form Login / Daftar -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardAuthForm"
         android:layout_width="0dp"
@@ -112,27 +110,27 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnModeLogin"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
                         android:layout_height="44dp"
                         android:layout_weight="1"
-                        android:text="Masuk" />
+                        android:text="@string/auth_mode_login" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnModeRegister"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
                         android:layout_height="44dp"
                         android:layout_weight="1"
-                        android:text="Daftar Toko" />
+                        android:text="@string/auth_mode_register" />
                 </com.google.android.material.button.MaterialButtonToggleGroup>
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/tilTenantId"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="ID Toko (contoh: toko_01)">
+                    android:hint="@string/hint_tenant_id">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etTenantId"
@@ -144,11 +142,11 @@
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/tilStoreName"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:hint="Nama Toko (saat daftar)"
+                    android:hint="@string/hint_store_name"
                     android:visibility="gone">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -163,16 +161,17 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
+                    android:baselineAligned="false"
                     android:orientation="horizontal">
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/tilUsername"
-                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="8dp"
                         android:layout_weight="1"
-                        android:hint="Username">
+                        android:hint="@string/hint_username">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etUsername"
@@ -184,12 +183,12 @@
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/tilPin"
-                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
-                        android:hint="PIN / Password"
+                        android:hint="@string/hint_pin"
                         app:endIconMode="password_toggle">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -201,7 +200,6 @@
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
 
-                <!-- Pilihan Role saat Daftar -->
                 <LinearLayout
                     android:id="@+id/layoutRoleRegister"
                     android:layout_width="match_parent"
@@ -222,24 +220,24 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:checked="true"
-                            android:text="Mode User" />
+                            android:text="@string/role_user" />
 
                         <RadioButton
                             android:id="@+id/rbRoleAdmin"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="12dp"
-                            android:text="Mode Admin" />
+                            android:text="@string/role_admin" />
                     </RadioGroup>
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/tilAdminCode"
-                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"
                         android:layout_weight="1"
-                        android:hint="Kode Admin"
+                        android:hint="@string/hint_admin_code"
                         android:visibility="gone">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -266,7 +264,7 @@
                     android:layout_height="48dp"
                     android:layout_marginTop="14dp"
                     android:backgroundTint="@color/pos_btn_color"
-                    android:text="Masuk ke POS Main"
+                    android:text="@string/btn_login_submit"
                     android:textColor="@color/pos_white"
                     app:cornerRadius="12dp" />
 
