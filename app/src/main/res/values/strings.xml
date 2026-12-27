@@ -57,4 +57,14 @@
     <string name="kasir_mode_pay_lock">MODE: BAYAR (LOCK)</string>
     <string name="mini_total_format">Total: %1$s</string>
 
+    <string name="web_login_title">POS SYSTEM</string>
+    <string name="web_login_subtitle">Masukkan Kode Akses Toko Anda</string>
+    <string name="web_label_store_id">STORE ID / ID TOKO</string>
+    <string name="web_hint_store_id">ID</string>
+    <string name="web_label_password">PIN / PASSWORD</string>
+    <string name="web_hint_password">Password</string>
+    <string name="web_btn_login">Masuk POS</string>
+    <string name="web_login_footer">Protected Cloudflare Edge Architecture | T-LE Apps AIO</string>
+
+
 </resources>
