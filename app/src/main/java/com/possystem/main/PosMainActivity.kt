@@ -37,6 +37,7 @@ import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.possystem.R
 
 class PosMainActivity : AppCompatActivity() {
 
