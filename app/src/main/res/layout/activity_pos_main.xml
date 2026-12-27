@@ -1,269 +1,199 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout
+<LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/posMainRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/pos_bg_main"
+    android:orientation="horizontal"
     android:padding="12dp">
 
+    <!-- Sidebar Kiri -->
     <LinearLayout
-        android:id="@+id/layoutMainShell"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:orientation="horizontal"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
+        android:id="@+id/sidebarContainer"
+        android:layout_width="280dp"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
 
-        <LinearLayout
-            android:id="@+id/sidebarContainer"
-            android:layout_width="270dp"
-            android:layout_height="match_parent"
-            android:layout_marginEnd="12dp"
-            android:orientation="vertical">
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardStoreInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:cardBackgroundColor="@color/pos_header_bg"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="3dp">
 
-            <com.google.android.material.card.MaterialCardView
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/pos_header_bg"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="2dp">
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="14dp">
+
+                <TextView
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="#33FFFFFF"
+                    android:gravity="center"
+                    android:text="POS"
+                    android:textColor="@color/pos_white"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
 
                 <LinearLayout
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="14dp">
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
-                    <LinearLayout
+                    <TextView
+                        android:id="@+id/tvStoreName"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/tvStoreName"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="@string/pos_default_store"
-                            android:textColor="@color/pos_white"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvRoleBadge"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:background="@color/pos_badge_bg"
-                            android:paddingHorizontal="8dp"
-                            android:paddingVertical="2dp"
-                            android:text="@string/pos_default_role"
-                            android:textColor="@color/pos_white"
-                            android:textSize="11sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="Memuat..."
+                        android:textColor="@color/pos_white"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/tvCashierInfo"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="@string/pos_default_cashier"
-                        android:textColor="@color/pos_brand_sub"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="Kasir: -"
+                        android:textColor="#E0F2FE"
                         android:textSize="12sp" />
 
                     <TextView
                         android:id="@+id/tvClock"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:background="@color/pos_clock_bg"
-                        android:paddingHorizontal="8dp"
+                        android:layout_marginTop="4dp"
+                        android:background="#26000000"
+                        android:paddingHorizontal="6dp"
                         android:paddingVertical="2dp"
-                        android:text="@string/pos_default_clock"
+                        android:text="00:00:00"
                         android:textColor="@color/pos_white"
                         android:textSize="11sp" />
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_marginTop="10dp"
-                android:layout_weight="1"
-                app:cardBackgroundColor="@color/pos_surface"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="2dp">
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/rvSidebarMenu"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:clipToPadding="false"
-                    android:padding="10dp" />
-            </com.google.android.material.card.MaterialCardView>
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                app:cardBackgroundColor="@color/pos_surface"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="2dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="10dp">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnBackMenu"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="40dp"
-                        android:text="@string/btn_back"
-                        android:visibility="gone" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnGearMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="42dp"
-                        android:layout_marginTop="6dp"
-                        android:backgroundTint="@color/pos_btn_color"
-                        android:text="@string/btn_settings_logout"
-                        android:textColor="@color/pos_white"
-                        app:cornerRadius="10dp" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-        </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardWorkspace"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="10dp"
             android:layout_weight="1"
             app:cardBackgroundColor="@color/pos_surface"
-            app:cardCornerRadius="18dp"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="2dp">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvSidebarMenu"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:padding="10dp" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            app:cardBackgroundColor="@color/pos_surface"
+            app:cardCornerRadius="16dp"
             app:cardElevation="2dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:orientation="vertical">
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="10dp">
 
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/rvWorkspaceTabs"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnBackMenu"
+                    android:layout_width="match_parent"
+                    android:layout_height="42dp"
+                    android:layout_marginBottom="6dp"
+                    android:backgroundTint="@color/pos_btn_color"
+                    android:text="Kembali"
+                    android:textColor="@color/pos_white"
+                    android:visibility="gone"
+                    app:cornerRadius="10dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnGearMenu"
                     android:layout_width="match_parent"
                     android:layout_height="44dp"
-                    android:background="@color/pos_header_bg"
-                    android:orientation="horizontal" />
-
-                <FrameLayout
-                    android:id="@+id/workspaceContainer"
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"
-                    android:padding="16dp" />
-
-                <HorizontalScrollView
-                    android:id="@+id/scrollTaskbar"
-                    android:layout_width="match_parent"
-                    android:layout_height="40dp"
-                    android:background="@color/pos_surface_alt"
-                    android:paddingHorizontal="10dp"
-                    android:scrollbars="none">
-
-                    <LinearLayout
-                        android:id="@+id/layoutTaskbarItems"
-                        android:layout_width="wrap_content"
-                        android:layout_height="match_parent"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal" />
-                </HorizontalScrollView>
+                    android:backgroundTint="@color/pos_btn_color"
+                    android:text="Pengaturan &amp; Keluar"
+                    android:textColor="@color/pos_white"
+                    app:cornerRadius="10dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 
-    <FrameLayout
-        android:id="@+id/overlayPosKasirFull"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:background="@color/pos_bg_main"
-        android:clickable="true"
-        android:focusable="true"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
+    <!-- Workspace Kanan -->
     <com.google.android.material.card.MaterialCardView
-        android:id="@+id/cardMiniPlayer"
-        android:layout_width="290dp"
-        android:layout_height="wrap_content"
-        android:visibility="gone"
-        app:cardBackgroundColor="@color/pos_header_bg"
-        app:cardCornerRadius="14dp"
-        app:cardElevation="10dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        app:cardBackgroundColor="@color/pos_surface"
+        app:cardCornerRadius="18dp"
+        app:cardElevation="3dp">
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="14dp"
-            android:paddingVertical="10dp">
+            android:layout_height="match_parent"
+            android:orientation="vertical">
 
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+            <!-- Bar Tab Multi-Window -->
+            <HorizontalScrollView
+                android:id="@+id/tabStripScroll"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:background="@color/pos_header_bg"
+                android:scrollbars="none">
 
-                <TextView
-                    android:id="@+id/tvMiniTitle"
+                <LinearLayout
+                    android:id="@+id/tabStripContainer"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/mini_title"
-                    android:textColor="@color/pos_white"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="8dp" />
+            </HorizontalScrollView>
 
-                <TextView
-                    android:id="@+id/tvMiniTotal"
+            <!-- Konten Tab Aktif -->
+            <FrameLayout
+                android:id="@+id/workspaceContainer"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <!-- Taskbar Minimize -->
+            <HorizontalScrollView
+                android:id="@+id/minimizedBarScroll"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:background="#F1F5F9"
+                android:scrollbars="none"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/minimizedBarContainer"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/mini_total_zero"
-                    android:textColor="@color/pos_brand_sub"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <ImageButton
-                android:id="@+id/btnMiniExpand"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/desc_mini_expand"
-                android:src="@android:drawable/ic_menu_crop"
-                app:tint="@color/pos_white" />
-
-            <ImageButton
-                android:id="@+id/btnMiniClose"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/desc_mini_close"
-                android:src="@android:drawable/ic_menu_close_clear_cancel"
-                app:tint="@color/pos_white" />
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="8dp" />
+            </HorizontalScrollView>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
-</androidx.constraintlayout.widget.ConstraintLayout>
+</LinearLayout>
