@@ -47,4 +47,14 @@
     <string name="default_qty">1</string>
     <string name="btn_minimize">Min</string>
     <string name="btn_close">Tutup</string>
+
+    <string name="cashier_label_format">Kasir: %1$s</string>
+    <string name="workspace_placeholder_format">%1$s\n\n%2$s</string>
+    <string name="kasir_meta_format">%1$s • Shift 1 • Kasir: %2$s</string>
+    <string name="cart_row_format">%1$s | %2$s  x%3$d  = %4$s</string>
+    <string name="change_format">Kembali: %1$s</string>
+    <string name="kasir_mode_format">MODE: %1$s</string>
+    <string name="kasir_mode_pay_lock">MODE: BAYAR (LOCK)</string>
+    <string name="mini_total_format">Total: %1$s</string>
+
 </resources>
