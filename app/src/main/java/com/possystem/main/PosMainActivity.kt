@@ -12,12 +12,12 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.FrameLayout
-import android.widget.HorizontalScrollView
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.edit
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -25,7 +25,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.textfield.TextInputEditText
-import com.possystem.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -36,6 +35,7 @@ import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.NumberFormat
+import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
@@ -57,7 +57,7 @@ class PosMainActivity : AppCompatActivity() {
         val id: String,
         val label: String,
         val cancelLabel: String?,
-        val action: String, // search_item | cancel_sales | pending_sales | panel_right | payment_mode
+        val action: String,
         val targetPanel: String? = null
     )
     private data class CartItem(
@@ -68,12 +68,19 @@ class PosMainActivity : AppCompatActivity() {
         var qty: Int
     )
 
+    // Locale aman (tanpa constructor Locale(String, String) yang deprecated/error)
+    private val idLocale: Locale = Locale.forLanguageTag("id-ID")
+    private val clockFormatter = SimpleDateFormat("HH:mm:ss", idLocale)
+    private val rupiahFormat = NumberFormat.getCurrencyInstance(idLocale).apply {
+        maximumFractionDigits = 0
+    }
+
     // Session & Role
-    private var authToken: String = ""
-    private var tenantId: String = "toko_01"
-    private var storeName: String = "Toko Utama"
-    private var username: String = "kasir"
-    private var role: String = "user"
+    private var authToken = ""
+    private var tenantId = "toko_01"
+    private var storeName = "Kopi Klan (Demo)"
+    private var username = "kasir"
+    private var role = "user"
     private val isAdmin: Boolean get() = role.equals("admin", ignoreCase = true)
 
     // Main UI
@@ -82,6 +89,7 @@ class PosMainActivity : AppCompatActivity() {
     private lateinit var tvCashierInfo: TextView
     private lateinit var tvClock: TextView
     private lateinit var rvSidebarMenu: RecyclerView
+    private lateinit var rvWorkspaceTabs: RecyclerView
     private lateinit var btnBackMenu: MaterialButton
     private lateinit var btnGearMenu: MaterialButton
     private lateinit var workspaceContainer: FrameLayout
@@ -95,16 +103,16 @@ class PosMainActivity : AppCompatActivity() {
     private lateinit var btnMiniExpand: ImageButton
     private lateinit var btnMiniClose: ImageButton
 
-    // Kasir Views (di-inflate saat dibuka)
+    // Kasir State
     private var kasirView: View? = null
-    private var kasirMode: KasirMode = KasirMode.INPUT
+    private var kasirMode = KasirMode.INPUT
     private var activeRightPanelKey: String? = null
     private var isKasirOpen = false
     private var isKasirMinimized = false
     private var currentSubMenuId: String? = null
 
-    private var bottomButtonsConfig: List<BottomBtnConfig> = defaultBottomButtons()
-    private val rightPanelItems = mutableMapOf<String, List<String>>(
+    private var bottomButtonsConfig = defaultBottomButtons()
+    private val rightPanelItems = mapOf(
         "virtual" to listOf("Cash In", "Cash Out", "PLN", "BPJS", "Pulsa", "Voucher"),
         "misc" to listOf("Reset EDC", "Cek Saldo")
     )
@@ -115,13 +123,9 @@ class PosMainActivity : AppCompatActivity() {
     private val clockHandler = Handler(Looper.getMainLooper())
     private val clockRunnable = object : Runnable {
         override fun run() {
-            tvClock.text = java.text.SimpleDateFormat("HH:mm:ss", Locale("id", "ID")).format(Date())
+            tvClock.text = clockFormatter.format(Date())
             clockHandler.postDelayed(this, 1000L)
         }
-    }
-
-    private val rupiahFormat = NumberFormat.getCurrencyInstance(Locale("id", "ID")).apply {
-        maximumFractionDigits = 0
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -132,6 +136,7 @@ class PosMainActivity : AppCompatActivity() {
         seedDummyCatalog()
         bindMainViews()
         setupSidebarMenu()
+        setupWorkspaceTabs()
         setupMiniPlayerDrag()
         fetchRemoteConfigAndProducts()
 
@@ -147,7 +152,7 @@ class PosMainActivity : AppCompatActivity() {
         val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
         authToken = prefs.getString("auth_token", "").orEmpty()
         tenantId = prefs.getString("tenant_id", "toko_01").orEmpty()
-        storeName = prefs.getString("store_name", "Kopi Klan (Demo)").orEmpty()
+        storeName = prefs.getString("store_name", getString(R.string.pos_default_store)).orEmpty()
         username = prefs.getString("username", "kasir").orEmpty()
         role = prefs.getString("role", "user").orEmpty()
     }
@@ -170,6 +175,7 @@ class PosMainActivity : AppCompatActivity() {
         tvCashierInfo = findViewById(R.id.tvCashierInfo)
         tvClock = findViewById(R.id.tvClock)
         rvSidebarMenu = findViewById(R.id.rvSidebarMenu)
+        rvWorkspaceTabs = findViewById(R.id.rvWorkspaceTabs)
         btnBackMenu = findViewById(R.id.btnBackMenu)
         btnGearMenu = findViewById(R.id.btnGearMenu)
         workspaceContainer = findViewById(R.id.workspaceContainer)
@@ -184,7 +190,7 @@ class PosMainActivity : AppCompatActivity() {
 
         tvStoreName.text = storeName
         tvRoleBadge.text = role.uppercase(Locale.ROOT)
-        tvCashierInfo.text = "Kasir: $username"
+        tvCashierInfo.text = getString(R.string.cashier_label_format, username)
 
         btnBackMenu.setOnClickListener {
             currentSubMenuId = null
@@ -197,21 +203,55 @@ class PosMainActivity : AppCompatActivity() {
                 Toast.makeText(this, "Pengaturan sistem/tombol hanya untuk mode Admin.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            showPlaceholderWorkspace("Pengaturan Admin", "Editor tombol panel bawah/kanan, tema POS, & master barang (role: ADMIN).")
+            showPlaceholderWorkspace(
+                "Pengaturan Admin",
+                "Editor tombol panel bawah/kanan, tema POS, & master barang (role: ADMIN)."
+            )
         }
 
         btnMiniExpand.setOnClickListener { restoreKasirFromMiniPlayer() }
         btnMiniClose.setOnClickListener { closeKasirCompletely() }
     }
 
-    private fun rootMenus(): List<MenuEntry> = listOf(
+    private fun setupWorkspaceTabs() {
+        rvWorkspaceTabs.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
+        val tabs = listOf("Dashboard", "POS Kasir")
+        rvWorkspaceTabs.adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+                val btn = MaterialButton(parent.context).apply {
+                    layoutParams = RecyclerView.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { marginEnd = 8 }
+                }
+                return object : RecyclerView.ViewHolder(btn) {}
+            }
+
+            override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+                val title = tabs[position]
+                val btn = holder.itemView as MaterialButton
+                btn.text = title
+                btn.setOnClickListener {
+                    if (title == "POS Kasir") {
+                        openKasirFullscreen()
+                    } else {
+                        showPlaceholderWorkspace("Dashboard", "Toko: $storeName ($tenantId) • Role: ${role.uppercase(Locale.ROOT)}")
+                    }
+                }
+            }
+
+            override fun getItemCount(): Int = tabs.size
+        }
+    }
+
+    private fun rootMenus() = listOf(
         MenuEntry("operasional", "Operasional & Kasir"),
         MenuEntry("inventori", "Inventori & Produk"),
         MenuEntry("laporan", "Laporan & Analitik"),
         MenuEntry("sistem", "Sistem & Konfigurasi", adminOnly = true)
     )
 
-    private fun subMenus(parentId: String): List<MenuEntry> = when (parentId) {
+    private fun subMenus(parentId: String) = when (parentId) {
         "operasional" -> listOf(
             MenuEntry("pos_kasir", "POS Kasir (Fullscreen)"),
             MenuEntry("initial_shift", "Initial Shift / Buka Kasir"),
@@ -285,7 +325,7 @@ class PosMainActivity : AppCompatActivity() {
     private fun showPlaceholderWorkspace(title: String, desc: String) {
         workspaceContainer.removeAllViews()
         val tv = TextView(this).apply {
-            text = "$title\n\n$desc"
+            text = getString(R.string.workspace_placeholder_format, title, desc)
             textSize = 15f
         }
         workspaceContainer.addView(tv)
@@ -297,7 +337,8 @@ class PosMainActivity : AppCompatActivity() {
 
     private fun openKasirFullscreen() {
         if (kasirView == null) {
-            val inflated = LayoutInflater.from(this).inflate(R.layout.view_pos_kasir_fullscreen, overlayPosKasirFull, false)
+            val inflated = LayoutInflater.from(this)
+                .inflate(R.layout.view_pos_kasir_fullscreen, overlayPosKasirFull, false)
             overlayPosKasirFull.addView(inflated)
             kasirView = inflated
             bindKasirViews(inflated)
@@ -342,7 +383,7 @@ class PosMainActivity : AppCompatActivity() {
 
     private fun bindKasirViews(root: View) {
         val tvMeta = root.findViewById<TextView>(R.id.tvKasirStoreMeta)
-        tvMeta.text = "${tenantId.uppercase(Locale.ROOT)} • Shift 1 • Kasir: $username"
+        tvMeta.text = getString(R.string.kasir_meta_format, tenantId.uppercase(Locale.ROOT), username)
 
         val etBarang = root.findViewById<TextInputEditText>(R.id.etInputBarang)
         val etQty = root.findViewById<TextInputEditText>(R.id.etInputQty)
@@ -350,6 +391,9 @@ class PosMainActivity : AppCompatActivity() {
         val btnMin = root.findViewById<MaterialButton>(R.id.btnMinimizeKasir)
         val btnClose = root.findViewById<MaterialButton>(R.id.btnCloseKasir)
         val btnConfirmPay = root.findViewById<MaterialButton>(R.id.btnConfirmPayment)
+
+        val rvPromo = root.findViewById<RecyclerView>(R.id.rvPromoList)
+        rvPromo.layoutManager = LinearLayoutManager(this)
 
         val rvCart = root.findViewById<RecyclerView>(R.id.rvCartItems)
         rvCart.layoutManager = LinearLayoutManager(this)
@@ -367,14 +411,18 @@ class PosMainActivity : AppCompatActivity() {
 
             override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
                 val item = cart[position]
-                (holder.itemView as TextView).text =
-                    "${item.plu} | ${item.name}  x${item.qty}  = ${rupiahFormat.format(item.price * item.qty)}"
+                (holder.itemView as TextView).text = getString(
+                    R.string.cart_row_format,
+                    item.plu,
+                    item.name,
+                    item.qty,
+                    rupiahFormat.format(item.price * item.qty)
+                )
             }
 
             override fun getItemCount(): Int = cart.size
         }
 
-        // Alur Barang -> Qty -> Simpan ke Daftar Transaksi
         etBarang.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE || actionId == EditorInfo.IME_ACTION_NEXT) {
                 val query = etBarang.text?.toString()?.trim().orEmpty()
@@ -385,19 +433,23 @@ class PosMainActivity : AppCompatActivity() {
                     pendingDraftItem = found.copy()
                     etQty.requestFocus()
                     etQty.selectAll()
-                    Toast.makeText(this, "Pilih Qty lalu Enter untuk simpan: ${found.name}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Pilih Qty lalu Enter: ${found.name}", Toast.LENGTH_SHORT).show()
                 } else {
                     Toast.makeText(this, "Barang tidak ditemukan.", Toast.LENGTH_SHORT).show()
                 }
                 true
-            } else false
+            } else {
+                false
+            }
         }
 
         etQty.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE || actionId == EditorInfo.IME_ACTION_SEND) {
                 commitDraftToCart(etBarang, etQty, rvCart)
                 true
-            } else false
+            } else {
+                false
+            }
         }
 
         btnScan.setOnClickListener {
@@ -420,7 +472,8 @@ class PosMainActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             val change = paid - total
-            root.findViewById<TextView>(R.id.tvChangeAmount).text = "Kembali: ${rupiahFormat.format(change)}"
+            root.findViewById<TextView>(R.id.tvChangeAmount).text =
+                getString(R.string.change_format, rupiahFormat.format(change))
             submitTransactionToWorker(paid, change)
             cart.clear()
             pendingDraftItem = null
@@ -448,7 +501,7 @@ class PosMainActivity : AppCompatActivity() {
         }
         pendingDraftItem = null
         etBarang.text?.clear()
-        etQty.setText("1")
+        etQty.setText(getString(R.string.default_qty))
         etBarang.requestFocus()
         rvCart.adapter?.notifyDataSetChanged()
         refreshTotals()
@@ -464,8 +517,9 @@ class PosMainActivity : AppCompatActivity() {
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { marginEnd = 8 }
-                val isActiveToggle = (cfg.action == "panel_right" && kasirMode == KasirMode.SUBMENU && activeRightPanelKey == cfg.targetPanel) ||
-                    (cfg.action == "payment_mode" && kasirMode == KasirMode.PAYMENT_LOCK)
+                val isActiveToggle =
+                    (cfg.action == "panel_right" && kasirMode == KasirMode.SUBMENU && activeRightPanelKey == cfg.targetPanel) ||
+                        (cfg.action == "payment_mode" && kasirMode == KasirMode.PAYMENT_LOCK)
                 text = if (isActiveToggle && !cfg.cancelLabel.isNullOrBlank()) cfg.cancelLabel else cfg.label
                 tag = cfg.action
                 setOnClickListener { handleBottomButtonAction(cfg) }
@@ -529,7 +583,7 @@ class PosMainActivity : AppCompatActivity() {
 
         when (mode) {
             KasirMode.INPUT -> {
-                tvState.text = "MODE: INPUT"
+                tvState.text = getString(R.string.kasir_mode_input)
                 panelPayment.visibility = View.VISIBLE
                 panelSub.visibility = View.GONE
                 etPaid.isEnabled = false
@@ -544,7 +598,7 @@ class PosMainActivity : AppCompatActivity() {
             }
             KasirMode.SUBMENU -> {
                 val key = panelKey ?: "virtual"
-                tvState.text = "MODE: ${key.uppercase(Locale.ROOT)}"
+                tvState.text = getString(R.string.kasir_mode_format, key.uppercase(Locale.ROOT))
                 panelPayment.visibility = View.GONE
                 panelSub.visibility = View.VISIBLE
                 tvSubTitle.text = key.uppercase(Locale.ROOT)
@@ -582,8 +636,7 @@ class PosMainActivity : AppCompatActivity() {
                 setDynamicButtonsEnabled(root, allowOnlyAction = null)
             }
             KasirMode.PAYMENT_LOCK -> {
-                // Turn-based lock: fokus ke pembayaran, kunci input barang & tombol bawah lainnya
-                tvState.text = "MODE: BAYAR (LOCK)"
+                tvState.text = getString(R.string.kasir_mode_pay_lock)
                 panelPayment.visibility = View.VISIBLE
                 panelSub.visibility = View.GONE
                 etPaid.isEnabled = true
@@ -613,9 +666,8 @@ class PosMainActivity : AppCompatActivity() {
     private fun cartTotal(): Long = cart.sumOf { it.price * it.qty }
 
     private fun refreshTotals() {
-        val total = cartTotal()
-        val formatted = rupiahFormat.format(total)
-        tvMiniTotal.text = "Total: $formatted"
+        val formatted = rupiahFormat.format(cartTotal())
+        tvMiniTotal.text = getString(R.string.mini_total_format, formatted)
         kasirView?.findViewById<TextView>(R.id.tvGrandTotal)?.text = formatted
     }
 
@@ -672,12 +724,12 @@ class PosMainActivity : AppCompatActivity() {
                 )
             )
         }
-        return if (list.isEmpty()) defaultBottomButtons() else list
+        return list.ifEmpty { defaultBottomButtons() }
     }
 
     private fun submitTransactionToWorker(paid: Long, change: Long) {
         if (authToken.isBlank()) {
-            Toast.makeText(this, "Transaksi selesai (lokal). Kembalian: ${rupiahFormat.format(change)}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Transaksi selesai (lokal). Kembali: ${rupiahFormat.format(change)}", Toast.LENGTH_SHORT).show()
             return
         }
         val itemsArr = JSONArray().apply {
@@ -734,14 +786,14 @@ class PosMainActivity : AppCompatActivity() {
     }
 
     private fun logoutSession() {
-        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().clear().apply()
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit { clear() }
         startActivity(Intent(this, LoginActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         })
         finish()
     }
 
-    private fun defaultBottomButtons(): List<BottomBtnConfig> = listOf(
+    private fun defaultBottomButtons() = listOf(
         BottomBtnConfig("cari_barang", "Cari Barang", null, "search_item"),
         BottomBtnConfig("cancel_sales", "Cancel Sales", null, "cancel_sales"),
         BottomBtnConfig("pending_sales", "Pending Sales", null, "pending_sales"),
