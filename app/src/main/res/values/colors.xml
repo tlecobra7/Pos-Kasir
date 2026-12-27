@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <color name="pos_bg_main">#E0F2FE</color>
+    <color name="pos_header_bg">#0EA5E9</color>
+    <color name="pos_btn_color">#0EA5E9</color>
+    <color name="pos_surface">#FFFFFF</color>
+    <color name="pos_surface_alt">#F1F5F9</color>
+    <color name="pos_text_primary">#1E293B</color>
+    <color name="pos_text_secondary">#64748B</color>
+    <color name="pos_border">#CBD5E1</color>
+    <color name="pos_white">#FFFFFF</color>
+    <color name="pos_danger">#EF4444</color>
 </resources>
