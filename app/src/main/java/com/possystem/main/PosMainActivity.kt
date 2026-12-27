@@ -41,7 +41,7 @@ import java.util.Locale
 class PosMainActivity : AppCompatActivity() {
 
     private companion object {
-        const val WORKER_BASE_URL = "https://pos-kasir-worker.YOUR_SUBDOMAIN.workers.dev"
+        const val WORKER_BASE_URL = "https://pos-api.abdul-muhamad96.workers.dev"
         const val PREFS_NAME = "pos_session_prefs"
     }
 
