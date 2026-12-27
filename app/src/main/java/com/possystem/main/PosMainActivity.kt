@@ -17,7 +17,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.edit
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -47,9 +46,9 @@ class PosMainActivity : AppCompatActivity() {
     }
 
     private enum class KasirMode {
-        INPUT,          // Panel kanan = Pembayaran (terkunci/monitoring), input barang & tombol bawah aktif
-        SUBMENU,        // Panel kanan = Virtual / Lain-lain, tombol pemicu berubah jadi "Cancel ..."
-        PAYMENT_LOCK    // Turn-based lock: panel pembayaran aktif, input barang & tombol bawah terkunci
+        INPUT,
+        SUBMENU,
+        PAYMENT_LOCK
     }
 
     private data class MenuEntry(val id: String, val title: String, val adminOnly: Boolean = false)
@@ -68,14 +67,12 @@ class PosMainActivity : AppCompatActivity() {
         var qty: Int
     )
 
-    // Locale aman (tanpa constructor Locale(String, String) yang deprecated/error)
     private val idLocale: Locale = Locale.forLanguageTag("id-ID")
     private val clockFormatter = SimpleDateFormat("HH:mm:ss", idLocale)
     private val rupiahFormat = NumberFormat.getCurrencyInstance(idLocale).apply {
         maximumFractionDigits = 0
     }
 
-    // Session & Role
     private var authToken = ""
     private var tenantId = "toko_01"
     private var storeName = "Kopi Klan (Demo)"
@@ -83,7 +80,6 @@ class PosMainActivity : AppCompatActivity() {
     private var role = "user"
     private val isAdmin: Boolean get() = role.equals("admin", ignoreCase = true)
 
-    // Main UI
     private lateinit var tvStoreName: TextView
     private lateinit var tvRoleBadge: TextView
     private lateinit var tvCashierInfo: TextView
@@ -95,7 +91,6 @@ class PosMainActivity : AppCompatActivity() {
     private lateinit var workspaceContainer: FrameLayout
     private lateinit var layoutTaskbarItems: LinearLayout
 
-    // Fullscreen Kasir & Mini-Player
     private lateinit var overlayPosKasirFull: FrameLayout
     private lateinit var cardMiniPlayer: MaterialCardView
     private lateinit var tvMiniTitle: TextView
@@ -103,7 +98,6 @@ class PosMainActivity : AppCompatActivity() {
     private lateinit var btnMiniExpand: ImageButton
     private lateinit var btnMiniClose: ImageButton
 
-    // Kasir State
     private var kasirView: View? = null
     private var kasirMode = KasirMode.INPUT
     private var activeRightPanelKey: String? = null
@@ -330,10 +324,6 @@ class PosMainActivity : AppCompatActivity() {
         }
         workspaceContainer.addView(tv)
     }
-
-    // =========================================================================
-    // POS KASIR FULLSCREEN + MINI-PLAYER + TURN-BASED LOCK STATE
-    // =========================================================================
 
     private fun openKasirFullscreen() {
         if (kasirView == null) {
@@ -786,7 +776,7 @@ class PosMainActivity : AppCompatActivity() {
     }
 
     private fun logoutSession() {
-        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit { clear() }
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().clear().apply()
         startActivity(Intent(this, LoginActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         })
