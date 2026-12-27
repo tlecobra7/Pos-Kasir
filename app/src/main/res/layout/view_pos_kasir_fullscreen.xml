@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/pos_bg_main"
     android:padding="10dp">
 
-    <!-- Header Bar Kasir -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardKasirHeader"
         android:layout_width="0dp"
@@ -30,7 +29,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="TOK0_01 • Shift 1 • Kasir: -"
+                android:text="@string/kasir_meta_default"
                 android:textColor="@color/pos_white"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -39,29 +38,28 @@
                 android:id="@+id/tvKasirLockState"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="#33FFFFFF"
+                android:background="@color/pos_badge_bg"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="3dp"
-                android:text="MODE: INPUT"
+                android:text="@string/kasir_mode_input"
                 android:textColor="@color/pos_white"
                 android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Area Tengah: Promosi | Daftar Transaksi | Panel Kanan Dinamis -->
     <LinearLayout
         android:id="@+id/layoutKasirBody"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_marginVertical="8dp"
+        android:baselineAligned="false"
         android:orientation="horizontal"
         app:layout_constraintBottom_toTopOf="@+id/cardKasirBottomBar"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/cardKasirHeader">
 
-        <!-- Kiri: Promosi -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -79,7 +77,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="PROMOSI"
+                    android:text="@string/label_promo"
                     android:textColor="@color/pos_text_primary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -93,7 +91,6 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Tengah: Daftar Transaksi -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -111,7 +108,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="DAFTAR TRANSAKSI"
+                    android:text="@string/label_cart"
                     android:textColor="@color/pos_text_primary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -125,7 +122,6 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Kanan: Pembayaran (default disabled/monitoring) ATAU Sub-Menu Virtual/Lain-lain -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardRightPanel"
             android:layout_width="0dp"
@@ -140,7 +136,6 @@
                 android:layout_height="match_parent"
                 android:padding="12dp">
 
-                <!-- Mode Pembayaran & Total (dikunci sampai Tunai/Non-Tunai ditekan) -->
                 <LinearLayout
                     android:id="@+id/panelPaymentMode"
                     android:layout_width="match_parent"
@@ -150,7 +145,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="PEMBAYARAN &amp; TOTAL"
+                        android:text="@string/label_payment"
                         android:textColor="@color/pos_text_primary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -162,18 +157,18 @@
                         android:layout_marginTop="8dp"
                         android:background="@color/pos_surface_alt"
                         android:padding="12dp"
-                        android:text="Rp 0"
+                        android:text="@string/label_zero_rupiah"
                         android:textAlignment="textEnd"
                         android:textColor="@color/pos_text_primary"
                         android:textSize="24sp"
                         android:textStyle="bold" />
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:hint="Nominal Bayar">
+                        android:hint="@string/hint_paid_amount">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etPaidAmount"
@@ -188,7 +183,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Kembali: Rp 0"
+                        android:text="@string/label_change_zero"
                         android:textColor="@color/pos_text_secondary"
                         android:textSize="14sp" />
 
@@ -203,12 +198,11 @@
                         android:layout_height="46dp"
                         android:backgroundTint="@color/pos_btn_color"
                         android:enabled="false"
-                        android:text="Selesaikan Transaksi"
+                        android:text="@string/btn_confirm_payment"
                         android:textColor="@color/pos_white"
                         app:cornerRadius="10dp" />
                 </LinearLayout>
 
-                <!-- Mode Sub-Menu Dinamis (Virtual / Lain-lain) -->
                 <LinearLayout
                     android:id="@+id/panelSubMenuMode"
                     android:layout_width="match_parent"
@@ -220,7 +214,7 @@
                         android:id="@+id/tvSubMenuTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="VIRTUAL"
+                        android:text="@string/label_virtual"
                         android:textColor="@color/pos_text_primary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -236,7 +230,6 @@
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 
-    <!-- Bottom Bar: Input Barang & Qty + Tombol Dinamis + Minimize/Close -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardKasirBottomBar"
         android:layout_width="0dp"
@@ -250,16 +243,17 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:baselineAligned="false"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:padding="8dp">
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1.8"
-                android:hint="Barang (PLU / Barcode)">
+                android:hint="@string/hint_input_barang">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etInputBarang"
@@ -276,15 +270,15 @@
                 android:layout_height="44dp"
                 android:layout_marginHorizontal="6dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Scan kamera"
+                android:contentDescription="@string/desc_scan_camera"
                 android:src="@android:drawable/ic_menu_camera"
                 app:tint="@color/pos_btn_color" />
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="86dp"
                 android:layout_height="wrap_content"
-                android:hint="Qty">
+                android:hint="@string/hint_qty">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etInputQty"
@@ -292,7 +286,7 @@
                     android:layout_height="wrap_content"
                     android:inputType="number"
                     android:singleLine="true"
-                    android:text="1" />
+                    android:text="@string/default_qty" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <HorizontalScrollView
@@ -311,18 +305,18 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnMinimizeKasir"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="44dp"
                 android:layout_marginEnd="6dp"
-                android:text="Min" />
+                android:text="@string/btn_minimize" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCloseKasir"
                 android:layout_width="wrap_content"
                 android:layout_height="44dp"
                 android:backgroundTint="@color/pos_danger"
-                android:text="Tutup"
+                android:text="@string/btn_close"
                 android:textColor="@color/pos_white" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
