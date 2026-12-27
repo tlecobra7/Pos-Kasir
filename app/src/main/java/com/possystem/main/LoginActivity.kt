@@ -28,7 +28,7 @@ class LoginActivity : AppCompatActivity() {
 
     private companion object {
         // Ganti dengan URL Worker Anda yang sudah di-deploy (tanpa trailing slash)
-        const val WORKER_BASE_URL = "https://pos-kasir-worker.YOUR_SUBDOMAIN.workers.dev"
+        const val WORKER_BASE_URL = "https://pos-api.abdul-muhamad96.workers.dev"
         const val PREFS_NAME = "pos_session_prefs"
     }
 
