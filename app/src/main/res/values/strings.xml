@@ -1,4 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">POS Kasir</string>
+
+    <!-- Login Screen -->
+    <string name="login_badge">LANDSCAPE POS • D1 SYNC</string>
+    <string name="login_title">POS Kasir &amp; Backoffice</string>
+    <string name="login_desc">Masuk menggunakan ID Toko, Username, dan PIN (SHA-256). Mode Admin membuka pengaturan tombol &amp; tema.</string>
+    <string name="login_meta">DB: pos-database • Auth: SHA-256</string>
+    <string name="auth_mode_login">Masuk</string>
+    <string name="auth_mode_register">Daftar Toko</string>
+    <string name="hint_tenant_id">ID Toko (contoh: toko_01)</string>
+    <string name="hint_store_name">Nama Toko (saat daftar)</string>
+    <string name="hint_username">Username</string>
+    <string name="hint_pin">PIN / Password</string>
+    <string name="role_user">Mode User</string>
+    <string name="role_admin">Mode Admin</string>
+    <string name="hint_admin_code">Kode Admin</string>
+    <string name="btn_login_submit">Masuk ke POS Main</string>
+
+    <!-- POS Main -->
+    <string name="pos_default_store">Kopi Klan (Demo)</string>
+    <string name="pos_default_role">USER</string>
+    <string name="pos_default_cashier">Kasir: - (Belum Initial)</string>
+    <string name="pos_default_clock">00:00:00</string>
+    <string name="btn_back">Kembali</string>
+    <string name="btn_settings_logout">Pengaturan &amp; Keluar</string>
+    <string name="mini_title">POS Kasir Aktif</string>
+    <string name="mini_total_zero">Total: Rp 0</string>
+    <string name="desc_mini_expand">Buka penuh POS Kasir</string>
+    <string name="desc_mini_close">Tutup POS Kasir</string>
+
+    <!-- Kasir Fullscreen -->
+    <string name="kasir_meta_default">TOKO_01 • Shift 1 • Kasir: -</string>
+    <string name="kasir_mode_input">MODE: INPUT</string>
+    <string name="label_promo">PROMOSI</string>
+    <string name="label_cart">DAFTAR TRANSAKSI</string>
+    <string name="label_payment">PEMBAYARAN &amp; TOTAL</string>
+    <string name="label_zero_rupiah">Rp 0</string>
+    <string name="hint_paid_amount">Nominal Bayar</string>
+    <string name="label_change_zero">Kembali: Rp 0</string>
+    <string name="btn_confirm_payment">Selesaikan Transaksi</string>
+    <string name="label_virtual">VIRTUAL</string>
+    <string name="hint_input_barang">Barang (PLU / Barcode)</string>
+    <string name="desc_scan_camera">Scan kamera</string>
+    <string name="hint_qty">Qty</string>
+    <string name="default_qty">1</string>
+    <string name="btn_minimize">Min</string>
+    <string name="btn_close">Tutup</string>
 </resources>
