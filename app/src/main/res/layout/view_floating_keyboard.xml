@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res/auto"
+    android:id="@+id/floatingKeyboardCard"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:maxWidth="820dp"
+    app:cardBackgroundColor="#0F172A"
+    app:cardCornerRadius="14dp"
+    app:cardElevation="12dp"
+    app:strokeColor="#334155"
+    app:strokeWidth="1dp">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!-- Header / Border Judul untuk Drag & Tutup -->
+        <LinearLayout
+            android:id="@+id/kbDragHeader"
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:background="#1E293B"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="6dp">
+
+            <TextView
+                android:id="@+id/tvKbTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="POS Keyboard (Geser di sini)"
+                android:textColor="#E2E8F0"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvKbSizeBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:background="#334155"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="2dp"
+                android:text="M"
+                android:textColor="#38BDF8"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/btnKbClose"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Tutup Keyboard"
+                android:src="@android:drawable/ic_menu_close_clear_cancel"
+                app:tint="#F87171" />
+        </LinearLayout>
+
+        <!-- Body: Kiri QWERTY, Kanan Numpad -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="8dp">
+
+            <!-- Area QWERTY (Tanpa F1-F12, Tanpa Angka Atas, Tanpa Shift) -->
+            <LinearLayout
+                android:id="@+id/kbQwertyContainer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <!-- Pemisah -->
+            <View
+                android:layout_width="10dp"
+                android:layout_height="match_parent" />
+
+            <!-- Area Numpad Kanan (3x4) -->
+            <LinearLayout
+                android:id="@+id/kbNumpadContainer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>
