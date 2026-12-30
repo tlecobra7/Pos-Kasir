@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.widget.FrameLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -47,9 +48,25 @@ class LoginActivity : AppCompatActivity() {
         tvAuthError = findViewById(R.id.tvAuthError)
         progressAuth = findViewById(R.id.progressAuth)
 
-        keyboardHelper = FloatingKeyboardHelper(this).apply {
-            attachTo(etStoreId, numericOnly = false)
-            attachTo(etPassword, numericOnly = false)
+        // Gunakan root FrameLayout dari activity_login (fallback ke android.R.id.content jika bukan FrameLayout)
+        val rootContainer = (findViewById<View>(android.R.id.content) as? FrameLayout)
+            ?: error("Root container bukan FrameLayout")
+
+        keyboardHelper = FloatingKeyboardHelper(
+            hostContainer = rootContainer,
+            prefsName = PREFS_NAME,
+            onEnterAction = { active ->
+                keyboardHelper.hide()
+                if (active == etPassword) {
+                    attemptLogin()
+                } else {
+                    etPassword.requestFocus()
+                    keyboardHelper.show(etPassword)
+                }
+            }
+        ).apply {
+            attachTo(etStoreId, autoShowOnFocus = true)
+            attachTo(etPassword, autoShowOnFocus = true)
         }
 
         etPassword.setOnEditorActionListener { _, actionId, _ ->
@@ -75,11 +92,6 @@ class LoginActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         keyboardHelper.hide()
-    }
-
-    override fun onDestroy() {
-        keyboardHelper.destroy()
-        super.onDestroy()
     }
 
     private fun attemptLogin() {
