@@ -20,6 +20,7 @@ import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
+import com.possystem.update.InAppUpdater
 
 class LoginActivity : AppCompatActivity() {
 
@@ -54,6 +55,10 @@ class LoginActivity : AppCompatActivity() {
         }
 
         btnMasukPos.setOnClickListener { attemptLogin() }
+        lifecycleScope.launch {
+          InAppUpdater.checkForUpdate(this@LoginActivity)
+        }
+
     }
 
     private fun attemptLogin() {
