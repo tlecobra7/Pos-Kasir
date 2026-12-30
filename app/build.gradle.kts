@@ -30,12 +30,9 @@ android {
         }
     }
 
-    buildTypes {
+        buildTypes {
         release {
-            optimization {
-                enable = true
-                packageScope = setOf("androidx.", "kotlin.", "kotlinx.**")
-            }
+            isMinifyEnabled = false
             val releaseConfig = signingConfigs.findByName("release")
             if (releaseConfig?.storeFile != null) {
                 signingConfig = releaseConfig
