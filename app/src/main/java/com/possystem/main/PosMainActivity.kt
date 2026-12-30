@@ -75,8 +75,6 @@ class PosMainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_pos_main)
 
-        keyboardHelper = FloatingKeyboardHelper(this)
-
         val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
         userRole = (prefs.getString("role", "user") ?: "user").lowercase(Locale.ROOT)
         val storeName = prefs.getString("store_name", "Toko Utama") ?: "Toko Utama"
@@ -92,6 +90,13 @@ class PosMainActivity : AppCompatActivity() {
         workspaceContainer = findViewById(R.id.workspaceContainer)
         minimizedBarScroll = findViewById(R.id.minimizedBarScroll)
         minimizedBarContainer = findViewById(R.id.minimizedBarContainer)
+
+        val rootContainer = findViewById<View>(android.R.id.content) as FrameLayout
+        keyboardHelper = FloatingKeyboardHelper(
+            hostContainer = rootContainer,
+            prefsName = PREFS_NAME,
+            onEnterAction = { keyboardHelper.hide() }
+        )
 
         tvStoreName.text = storeName
         tvCashierInfo.text = "Kasir: $username (${if (userRole == "admin") "Admin" else "User"})"
@@ -137,11 +142,6 @@ class PosMainActivity : AppCompatActivity() {
         super.onPause()
         clockHandler.removeCallbacks(clockRunnable)
         keyboardHelper.hide()
-    }
-
-    override fun onDestroy() {
-        keyboardHelper.destroy()
-        super.onDestroy()
     }
 
     private fun renderRootMenu() {
@@ -353,9 +353,9 @@ class PosMainActivity : AppCompatActivity() {
             etNewBusinessType,
             etNewStoreAddress,
             etNewUsername,
-            etNewFullName
-        ).forEach { keyboardHelper.attachTo(it, numericOnly = false) }
-        keyboardHelper.attachTo(etNewUserPin, numericOnly = true)
+            etNewFullName,
+            etNewUserPin
+        ).forEach { keyboardHelper.attachTo(it, autoShowOnFocus = true) }
 
         etStoreName.setText(prefs.getString("store_name", ""))
         etStoreAddress.setText(prefs.getString("store_address", ""))
