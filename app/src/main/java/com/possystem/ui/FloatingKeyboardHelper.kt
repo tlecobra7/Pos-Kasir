@@ -142,7 +142,7 @@ class FloatingKeyboardHelper(
         return SizePreset.fromKey(raw)
     }
 
-    private fun applySizePreset(preset: SizePreset) {
+        private fun applySizePreset(preset: SizePreset) {
         currentPreset = preset
         tvSizeBadge.text = preset.badge
 
@@ -154,11 +154,27 @@ class FloatingKeyboardHelper(
             val lp = (btn.layoutParams as? LinearLayout.LayoutParams) ?: LinearLayout.LayoutParams(wPx, hPx)
             lp.height = hPx
             lp.setMargins(marginPx, marginPx, marginPx, marginPx)
-            lp.width = when (code) {
-                "SPACE" -> wPx * 4
-                "CAPS", "ENTER" -> (wPx * 1.65f).toInt()
-                "DEL", "CLR" -> (wPx * 1.35f).toInt()
-                else -> wPx
+            when (code) {
+                "SPACE" -> {
+                    lp.width = 0
+                    lp.weight = 1f
+                }
+                "ZERO_WIDE" -> {
+                    lp.width = (wPx * 2) + (marginPx * 2)
+                    lp.weight = 0f
+                }
+                "00" -> {
+                    lp.width = wPx
+                    lp.weight = 0f
+                }
+                "CAPS", "CLR", "DEL", "ENTER" -> {
+                    lp.width = (wPx * 1.45f).toInt()
+                    lp.weight = 0f
+                }
+                else -> {
+                    lp.width = wPx
+                    lp.weight = 0f
+                }
             }
             btn.layoutParams = lp
             btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, preset.textSp)
@@ -174,8 +190,7 @@ class FloatingKeyboardHelper(
         val qwertyRows = listOf(
             listOf("Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"),
             listOf("A", "S", "D", "F", "G", "H", "J", "K", "L"),
-            listOf("Z", "X", "C", "V", "B", "N", "M", "_", "-"),
-            listOf("CAPS", "SPACE", "DEL", "ENTER")
+            listOf("Z", "X", "C", "V", "B", "N", "M", ".", "_", "-")
         )
 
         qwertyRows.forEach { row ->
@@ -191,13 +206,30 @@ class FloatingKeyboardHelper(
             qwertyContainer.addView(rowLayout)
         }
 
+        // Baris bawah QWERTY: SPACE full selebar area QWERTY
+        val spaceRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val spaceBtn = createKeyButton("SPACE")
+        keyButtons.add(spaceBtn to "SPACE")
+        spaceRow.addView(spaceBtn)
+        qwertyContainer.addView(spaceRow)
+
+        // Area kanan: [Grid Angka 3x4] + [Kolom Aksi CAPS, CLR, DEL, ENTER]
+        numpadContainer.orientation = LinearLayout.HORIZONTAL
+        numpadContainer.gravity = Gravity.CENTER_VERTICAL
+
+        val digitsColumn = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+        }
+
         val numpadRows = listOf(
             listOf("7", "8", "9"),
             listOf("4", "5", "6"),
-            listOf("1", "2", "3"),
-            listOf("CLR", "0", ".")
+            listOf("1", "2", "3")
         )
-
         numpadRows.forEach { row ->
             val rowLayout = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -208,8 +240,39 @@ class FloatingKeyboardHelper(
                 keyButtons.add(btn to code)
                 rowLayout.addView(btn)
             }
-            numpadContainer.addView(rowLayout)
+            digitsColumn.addView(rowLayout)
         }
+
+        // Baris 4 numpad: 0 (di bawah 1 & 2) + 00 (di bawah 3)
+        val zeroRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val zeroBtn = createKeyButton("0").apply {
+            setOnClickListener { handleKeyPress("0", this) }
+        }
+        val doubleZeroBtn = createKeyButton("00").apply {
+            setOnClickListener { handleKeyPress("00", this) }
+        }
+        keyButtons.add(zeroBtn to "ZERO_WIDE")
+        keyButtons.add(doubleZeroBtn to "00")
+        zeroRow.addView(zeroBtn)
+        zeroRow.addView(doubleZeroBtn)
+        digitsColumn.addView(zeroRow)
+
+        // Kolom kanan numpad: CAPS, CLR, DEL, ENTER
+        val actionsColumn = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+        }
+        listOf("CAPS", "CLR", "DEL", "ENTER").forEach { code ->
+            val btn = createKeyButton(code)
+            keyButtons.add(btn to code)
+            actionsColumn.addView(btn)
+        }
+
+        numpadContainer.addView(digitsColumn)
+        numpadContainer.addView(actionsColumn)
 
         updateLetterLabels()
     }
