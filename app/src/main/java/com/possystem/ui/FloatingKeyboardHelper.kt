@@ -10,7 +10,6 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
@@ -28,7 +27,13 @@ class FloatingKeyboardHelper(
     private val onEnterAction: ((EditText) -> Unit)? = null
 ) {
 
-    enum class SizePreset(val key: String, val badge: String, val heightDp: Int, val textSp: Float, val keyWidthDp: Int) {
+    enum class SizePreset(
+        val key: String,
+        val badge: String,
+        val heightDp: Int,
+        val textSp: Float,
+        val keyWidthDp: Int
+    ) {
         SMALL("small", "S", 38, 12f, 36),
         MEDIUM("medium", "M", 46, 14f, 44),
         LARGE("large", "L", 56, 16f, 54);
@@ -281,7 +286,6 @@ class FloatingKeyboardHelper(
             }
         }
 
-        // Jaga agar field password tetap ter-masking sesuai inputType aslinya
         if (target.inputType and InputType.TYPE_TEXT_VARIATION_PASSWORD == InputType.TYPE_TEXT_VARIATION_PASSWORD) {
             target.setSelection(target.text?.length ?: 0)
         }
@@ -320,10 +324,10 @@ class FloatingKeyboardHelper(
                     val nextY = cardView.translationY + dy
 
                     val maxX = ((hostContainer.width - cardView.width) / 2f).coerceAtLeast(0f)
-                    val maxY = (hostContainer.height - cardView.height).coerceAtLeast(0f).toFloat()
+                    val maxY = (hostContainer.height - cardView.height).coerceAtLeast(0).toFloat()
 
-                    cardView.translationX = nextX.coerceIn(-maxX, maxX)
-                    cardView.translationY = nextY.coerceIn(-maxY, 0f)
+                    cardView.translationX = nextX.coerceAtLeast(-maxX).coerceAtMost(maxX)
+                    cardView.translationY = nextY.coerceAtLeast(-maxY).coerceAtMost(0f)
                     true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
