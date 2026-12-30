@@ -11,6 +11,8 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import com.possystem.R
+import com.possystem.ui.FloatingKeyboardHelper
+import com.possystem.update.InAppUpdater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -20,7 +22,6 @@ import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
-import com.possystem.update.InAppUpdater
 
 class LoginActivity : AppCompatActivity() {
 
@@ -34,6 +35,7 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var btnMasukPos: MaterialButton
     private lateinit var tvAuthError: TextView
     private lateinit var progressAuth: ProgressBar
+    private lateinit var keyboardHelper: FloatingKeyboardHelper
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,8 +47,14 @@ class LoginActivity : AppCompatActivity() {
         tvAuthError = findViewById(R.id.tvAuthError)
         progressAuth = findViewById(R.id.progressAuth)
 
+        keyboardHelper = FloatingKeyboardHelper(this).apply {
+            attachTo(etStoreId, numericOnly = false)
+            attachTo(etPassword, numericOnly = false)
+        }
+
         etPassword.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) {
+                keyboardHelper.hide()
                 attemptLogin()
                 true
             } else {
@@ -54,11 +62,24 @@ class LoginActivity : AppCompatActivity() {
             }
         }
 
-        btnMasukPos.setOnClickListener { attemptLogin() }
-        lifecycleScope.launch {
-          InAppUpdater.checkForUpdate(this@LoginActivity)
+        btnMasukPos.setOnClickListener {
+            keyboardHelper.hide()
+            attemptLogin()
         }
 
+        lifecycleScope.launch {
+            InAppUpdater.checkForUpdate(this@LoginActivity)
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        keyboardHelper.hide()
+    }
+
+    override fun onDestroy() {
+        keyboardHelper.destroy()
+        super.onDestroy()
     }
 
     private fun attemptLogin() {
