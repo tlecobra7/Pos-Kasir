@@ -21,6 +21,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import com.possystem.R
+import com.possystem.ui.FloatingKeyboardHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -56,6 +57,7 @@ class PosMainActivity : AppCompatActivity() {
     private lateinit var workspaceContainer: FrameLayout
     private lateinit var minimizedBarScroll: HorizontalScrollView
     private lateinit var minimizedBarContainer: LinearLayout
+    private lateinit var keyboardHelper: FloatingKeyboardHelper
 
     private var userRole: String = "user"
     private var currentCategory: String? = null
@@ -72,6 +74,8 @@ class PosMainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_pos_main)
+
+        keyboardHelper = FloatingKeyboardHelper(this)
 
         val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
         userRole = (prefs.getString("role", "user") ?: "user").lowercase(Locale.ROOT)
@@ -96,11 +100,13 @@ class PosMainActivity : AppCompatActivity() {
         renderRootMenu()
 
         btnBackMenu.setOnClickListener {
+            keyboardHelper.hide()
             currentCategory = null
             renderRootMenu()
         }
 
         btnGearMenu.setOnClickListener { view ->
+            keyboardHelper.hide()
             val popup = PopupMenu(this, view)
             popup.menu.add(0, 1, 0, "Pengaturan Sistem")
             if (userRole == "admin") {
@@ -130,6 +136,12 @@ class PosMainActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         clockHandler.removeCallbacks(clockRunnable)
+        keyboardHelper.hide()
+    }
+
+    override fun onDestroy() {
+        keyboardHelper.destroy()
+        super.onDestroy()
     }
 
     private fun renderRootMenu() {
@@ -188,6 +200,7 @@ class PosMainActivity : AppCompatActivity() {
 
     private fun openTab(id: String, title: String) {
         if (id == "admin_store" && userRole != "admin") return
+        keyboardHelper.hide()
         openTabs[id] = TabItem(id, title, isMinimized = false)
         activeTabId = id
         renderTabsAndTaskbar()
@@ -196,6 +209,7 @@ class PosMainActivity : AppCompatActivity() {
 
     private fun minimizeTab(id: String) {
         val item = openTabs[id] ?: return
+        keyboardHelper.hide()
         openTabs[id] = item.copy(isMinimized = true)
         activeTabId = openTabs.entries.firstOrNull { !it.value.isMinimized }?.key
         renderTabsAndTaskbar()
@@ -203,6 +217,7 @@ class PosMainActivity : AppCompatActivity() {
     }
 
     private fun closeTab(id: String) {
+        keyboardHelper.hide()
         openTabs.remove(id)
         if (activeTabId == id) {
             activeTabId = openTabs.entries.lastOrNull { !it.value.isMinimized }?.key
@@ -300,10 +315,10 @@ class PosMainActivity : AppCompatActivity() {
         val panelDatabase = view.findViewById<View>(R.id.panelDatabase)
         val panelAdminStore = view.findViewById<View>(R.id.panelAdminStore)
 
-        // Sembunyikan total menu Admin jika bukan role admin
         tabAdminStore.visibility = if (userRole == "admin") View.VISIBLE else View.GONE
 
         fun showPanel(target: View) {
+            keyboardHelper.hide()
             listOf(panelGeneral, panelTheme, panelAccount, panelPrinter, panelDatabase, panelAdminStore)
                 .forEach { it.visibility = if (it == target) View.VISIBLE else View.GONE }
         }
@@ -322,23 +337,43 @@ class PosMainActivity : AppCompatActivity() {
         val tvAccountRoleInfo = view.findViewById<TextView>(R.id.tvAccountRoleInfo)
         val rbThemeDark = view.findViewById<RadioButton>(R.id.rbThemeDark)
 
+        val etNewTenantId = view.findViewById<TextInputEditText>(R.id.etNewTenantId)
+        val etNewStoreName = view.findViewById<TextInputEditText>(R.id.etNewStoreName)
+        val etNewBusinessType = view.findViewById<TextInputEditText>(R.id.etNewBusinessType)
+        val etNewStoreAddress = view.findViewById<TextInputEditText>(R.id.etNewStoreAddress)
+        val etNewUsername = view.findViewById<TextInputEditText>(R.id.etNewUsername)
+        val etNewFullName = view.findViewById<TextInputEditText>(R.id.etNewFullName)
+        val etNewUserPin = view.findViewById<TextInputEditText>(R.id.etNewUserPin)
+
+        listOf(
+            etStoreName,
+            etStoreAddress,
+            etNewTenantId,
+            etNewStoreName,
+            etNewBusinessType,
+            etNewStoreAddress,
+            etNewUsername,
+            etNewFullName
+        ).forEach { keyboardHelper.attachTo(it, numericOnly = false) }
+        keyboardHelper.attachTo(etNewUserPin, numericOnly = true)
+
         etStoreName.setText(prefs.getString("store_name", ""))
         etStoreAddress.setText(prefs.getString("store_address", ""))
         tvAccountRoleInfo.text = "Kasir Aktif: ${prefs.getString("username", "-")} | Mode: $userRole"
         rbThemeDark.isChecked = prefs.getString("theme_mode", "light") == "dark"
 
-        // Form Tambah Toko (Khusus Admin)
         val btnCreateTenantUser = view.findViewById<MaterialButton>(R.id.btnCreateTenantUser)
         val tvAdminStoreStatus = view.findViewById<TextView>(R.id.tvAdminStoreStatus)
         btnCreateTenantUser.setOnClickListener {
             if (userRole != "admin") return@setOnClickListener
-            val tenantId = view.findViewById<TextInputEditText>(R.id.etNewTenantId).text?.toString()?.trim().orEmpty()
-            val newStoreName = view.findViewById<TextInputEditText>(R.id.etNewStoreName).text?.toString()?.trim().orEmpty()
-            val businessType = view.findViewById<TextInputEditText>(R.id.etNewBusinessType).text?.toString()?.trim().orEmpty()
-            val address = view.findViewById<TextInputEditText>(R.id.etNewStoreAddress).text?.toString()?.trim().orEmpty()
-            val newUser = view.findViewById<TextInputEditText>(R.id.etNewUsername).text?.toString()?.trim().orEmpty()
-            val fullName = view.findViewById<TextInputEditText>(R.id.etNewFullName).text?.toString()?.trim().orEmpty()
-            val pin = view.findViewById<TextInputEditText>(R.id.etNewUserPin).text?.toString().orEmpty()
+            keyboardHelper.hide()
+            val tenantId = etNewTenantId.text?.toString()?.trim().orEmpty()
+            val newStoreName = etNewStoreName.text?.toString()?.trim().orEmpty()
+            val businessType = etNewBusinessType.text?.toString()?.trim().orEmpty()
+            val address = etNewStoreAddress.text?.toString()?.trim().orEmpty()
+            val newUser = etNewUsername.text?.toString()?.trim().orEmpty()
+            val fullName = etNewFullName.text?.toString()?.trim().orEmpty()
+            val pin = etNewUserPin.text?.toString().orEmpty()
 
             if (tenantId.isEmpty() || newStoreName.isEmpty() || newUser.isEmpty() || pin.length < 4) {
                 tvAdminStoreStatus.text = "Lengkapi ID Toko, Nama Toko, Username, dan PIN (min. 4 karakter)."
@@ -411,6 +446,7 @@ class PosMainActivity : AppCompatActivity() {
         }
 
     private fun logout() {
+        keyboardHelper.hide()
         getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().clear().apply()
         startActivity(Intent(this, LoginActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
