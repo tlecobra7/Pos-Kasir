@@ -23,6 +23,10 @@ import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
+import androidx.activity.OnBackPressedCallback
+import android.widget.Toast
+import com.possystem.ui.ImmersiveHelper
+
 
 class LoginActivity : AppCompatActivity() {
 
@@ -37,6 +41,30 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var tvAuthError: TextView
     private lateinit var progressAuth: ProgressBar
     private lateinit var keyboardHelper: FloatingKeyboardHelper
+
+    private var backPressedTime = 0L
+
+    private fun setupBackToExit() {
+      onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+          override fun handleOnBackPressed() {
+              if (keyboardHelper.isShowing()) {
+                  keyboardHelper.hide()
+                  return
+              }
+              val now = System.currentTimeMillis()
+              if (now - backPressedTime < 2000L) {
+                  finishAffinity()
+              } else {
+                  backPressedTime = now
+                  Toast.makeText(
+                      this@LoginActivity,
+                      "Tekan Back sekali lagi untuk keluar",
+                      Toast.LENGTH_SHORT
+                  ).show()
+              }
+          }
+      })
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,6 +97,10 @@ class LoginActivity : AppCompatActivity() {
             attachTo(etPassword, autoShowOnFocus = true)
         }
 
+        setupBackToExit()
+        ImmersiveHelper.enableImmersive(this)
+
+
         etPassword.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) {
                 keyboardHelper.hide()
@@ -87,6 +119,13 @@ class LoginActivity : AppCompatActivity() {
         lifecycleScope.launch {
             InAppUpdater.checkForUpdate(this@LoginActivity)
         }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+      super.onWindowFocusChanged(hasFocus)
+      if (hasFocus) {
+          ImmersiveHelper.enableImmersive(this)
+      }
     }
 
     override fun onPause() {
