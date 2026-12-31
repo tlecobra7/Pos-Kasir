@@ -1,46 +1,34 @@
 package com.possystem.main
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.view.LayoutInflater
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
-import android.widget.PopupMenu
-import android.widget.RadioButton
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.lifecycleScope
+import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.textfield.TextInputEditText
 import com.possystem.R
 import com.possystem.ui.FloatingKeyboardHelper
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
-import java.io.BufferedReader
-import java.io.InputStreamReader
-import java.net.HttpURLConnection
-import java.net.URL
+import com.possystem.ui.ImmersiveHelper
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import androidx.activity.OnBackPressedCallback
-import android.widget.Toast
-import com.possystem.ui.ImmersiveHelper
 
 class PosMainActivity : AppCompatActivity() {
 
     private companion object {
-        const val WORKER_BASE_URL = "https://pos-api.abdul-muhamad96.workers.dev"
         const val PREFS_NAME = "pos_session_prefs"
     }
 
@@ -56,6 +44,11 @@ class PosMainActivity : AppCompatActivity() {
     private lateinit var rvSidebarMenu: RecyclerView
     private lateinit var btnBackMenu: MaterialButton
     private lateinit var btnGearMenu: MaterialButton
+    private lateinit var gearExpandedPanel: LinearLayout
+    private lateinit var btnOpenSettings: MaterialButton
+    private lateinit var btnOpenAdminStore: MaterialButton
+    private lateinit var btnLogoutInline: MaterialButton
+    private lateinit var btnCollapseGear: MaterialButton
     private lateinit var tabStripContainer: LinearLayout
     private lateinit var workspaceContainer: FrameLayout
     private lateinit var minimizedBarScroll: HorizontalScrollView
@@ -65,37 +58,15 @@ class PosMainActivity : AppCompatActivity() {
     private var userRole: String = "user"
     private var currentCategory: String? = null
     private val openTabs = linkedMapOf<String, TabItem>()
+    private val tabFragments = mutableMapOf<String, Fragment>()
     private var activeTabId: String? = null
+    private var backPressedTime = 0L
 
     private val clockRunnable = object : Runnable {
         override fun run() {
             tvClock.text = clockFormat.format(Date())
             clockHandler.postDelayed(this, 1000L)
         }
-    }
-
-    private var backPressedTime = 0L
-
-    private fun setupBackToExit() {
-      onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-          override fun handleOnBackPressed() {
-              if (keyboardHelper.isShowing()) {
-                  keyboardHelper.hide()
-                  return
-              }
-              val now = System.currentTimeMillis()
-              if (now - backPressedTime < 2000L) {
-                  finishAffinity()
-              } else {
-                  backPressedTime = now
-                  Toast.makeText(
-                      this@PosMainActivity,
-                      "Tekan Back sekali lagi untuk keluar",
-                      Toast.LENGTH_SHORT
-                  ).show()
-              }
-          }
-      })
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -113,6 +84,11 @@ class PosMainActivity : AppCompatActivity() {
         rvSidebarMenu = findViewById(R.id.rvSidebarMenu)
         btnBackMenu = findViewById(R.id.btnBackMenu)
         btnGearMenu = findViewById(R.id.btnGearMenu)
+        gearExpandedPanel = findViewById(R.id.gearExpandedPanel)
+        btnOpenSettings = findViewById(R.id.btnOpenSettings)
+        btnOpenAdminStore = findViewById(R.id.btnOpenAdminStore)
+        btnLogoutInline = findViewById(R.id.btnLogoutInline)
+        btnCollapseGear = findViewById(R.id.btnCollapseGear)
         tabStripContainer = findViewById(R.id.tabStripContainer)
         workspaceContainer = findViewById(R.id.workspaceContainer)
         minimizedBarScroll = findViewById(R.id.minimizedBarScroll)
@@ -133,41 +109,86 @@ class PosMainActivity : AppCompatActivity() {
 
         rvSidebarMenu.layoutManager = LinearLayoutManager(this)
         renderRootMenu()
+        setupBottomActions()
 
+        renderTabsAndTaskbar()
+        renderActiveFragment()
+    }
+
+    private fun setupBottomActions() {
         btnBackMenu.setOnClickListener {
             keyboardHelper.hide()
             currentCategory = null
             renderRootMenu()
         }
 
-        btnGearMenu.setOnClickListener { view ->
+        btnGearMenu.setOnClickListener {
             keyboardHelper.hide()
-            val popup = PopupMenu(this, view)
-            popup.menu.add(0, 1, 0, "Pengaturan Sistem")
-            if (userRole == "admin") {
-                popup.menu.add(0, 2, 1, "Admin: Tambah Toko & User")
-            }
-            popup.menu.add(0, 3, 2, "Keluar (Logout)")
-            popup.setOnMenuItemClickListener { item ->
-                when (item.itemId) {
-                    1 -> openTab("setting", "Pengaturan Sistem")
-                    2 -> if (userRole == "admin") openTab("admin_store", "Admin: Tambah Toko")
-                    3 -> logout()
-                }
-                true
-            }
-            popup.show()
+            val willOpen = gearExpandedPanel.visibility != View.VISIBLE
+            gearExpandedPanel.visibility = if (willOpen) View.VISIBLE else View.GONE
+            btnOpenAdminStore.visibility = if (willOpen && userRole == "admin") View.VISIBLE else View.GONE
+            btnGearMenu.visibility = if (willOpen) View.GONE else View.VISIBLE
         }
 
-        showWelcomeWorkspace()
-        renderTabsAndTaskbar()
+        btnCollapseGear.setOnClickListener {
+            gearExpandedPanel.visibility = View.GONE
+            btnGearMenu.visibility = View.VISIBLE
+        }
+
+        btnOpenSettings.setOnClickListener {
+            collapseGearPanel()
+            openTab("setting", "Pengaturan Sistem")
+        }
+
+        btnOpenAdminStore.setOnClickListener {
+            collapseGearPanel()
+            if (userRole == "admin") {
+                openTab("admin_store", "Admin: Tambah Toko")
+            }
+        }
+
+        btnLogoutInline.setOnClickListener {
+            collapseGearPanel()
+            logout()
+        }
+    }
+
+    private fun collapseGearPanel() {
+        gearExpandedPanel.visibility = View.GONE
+        btnGearMenu.visibility = View.VISIBLE
+    }
+
+    private fun setupBackToExit() {
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (keyboardHelper.isShowing()) {
+                    keyboardHelper.hide()
+                    return
+                }
+                if (gearExpandedPanel.visibility == View.VISIBLE) {
+                    collapseGearPanel()
+                    return
+                }
+                val now = System.currentTimeMillis()
+                if (now - backPressedTime < 2000L) {
+                    finishAffinity()
+                } else {
+                    backPressedTime = now
+                    Toast.makeText(
+                        this@PosMainActivity,
+                        "Tekan Back sekali lagi untuk keluar",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        })
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
-      super.onWindowFocusChanged(hasFocus)
-      if (hasFocus) {
-          ImmersiveHelper.enableImmersive(this)
-      }
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            ImmersiveHelper.enableImmersive(this)
+        }
     }
 
     override fun onResume() {
@@ -179,6 +200,12 @@ class PosMainActivity : AppCompatActivity() {
         super.onPause()
         clockHandler.removeCallbacks(clockRunnable)
         keyboardHelper.hide()
+    }
+
+    fun getKeyboardHelper(): FloatingKeyboardHelper = keyboardHelper
+
+    fun updateStoreHeader(newName: String) {
+        tvStoreName.text = newName.ifBlank { "Toko Utama" }
     }
 
     private fun renderRootMenu() {
@@ -225,7 +252,6 @@ class PosMainActivity : AppCompatActivity() {
             }
             else -> emptyList()
         }
-
         rvSidebarMenu.adapter = SidebarMenuAdapter(subs) { entry ->
             if (entry.id == "admin_store" && userRole != "admin") {
                 Toast.makeText(this, "Akses khusus Admin.", Toast.LENGTH_SHORT).show()
@@ -235,13 +261,16 @@ class PosMainActivity : AppCompatActivity() {
         }
     }
 
-    private fun openTab(id: String, title: String) {
+    fun openTab(id: String, title: String) {
         if (id == "admin_store" && userRole != "admin") return
         keyboardHelper.hide()
         openTabs[id] = TabItem(id, title, isMinimized = false)
+        if (!tabFragments.containsKey(id)) {
+            tabFragments[id] = createFragmentForTab(id)
+        }
         activeTabId = id
         renderTabsAndTaskbar()
-        renderActiveTabContent()
+        renderActiveFragment()
     }
 
     private fun minimizeTab(id: String) {
@@ -250,37 +279,86 @@ class PosMainActivity : AppCompatActivity() {
         openTabs[id] = item.copy(isMinimized = true)
         activeTabId = openTabs.entries.firstOrNull { !it.value.isMinimized }?.key
         renderTabsAndTaskbar()
-        renderActiveTabContent()
+        renderActiveFragment()
     }
 
-    private fun closeTab(id: String) {
+    fun closeTab(id: String) {
         keyboardHelper.hide()
         openTabs.remove(id)
+        tabFragments.remove(id)?.let { old ->
+            supportFragmentManager.beginTransaction().remove(old).commitAllowingStateLoss()
+        }
         if (activeTabId == id) {
             activeTabId = openTabs.entries.lastOrNull { !it.value.isMinimized }?.key
         }
         renderTabsAndTaskbar()
-        renderActiveTabContent()
+        renderActiveFragment()
     }
 
     private fun renderTabsAndTaskbar() {
         tabStripContainer.removeAllViews()
         val visibleTabs = openTabs.values.filter { !it.isMinimized }
-        visibleTabs.forEach { tab ->
-            val chip = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-                text = if (tab.id == activeTabId) "${tab.title}  [x]" else tab.title
-                setTextColor(getColor(R.color.pos_white))
+        val count = visibleTabs.size
+
+        visibleTabs.forEachIndexed { idx, tab ->
+            val isActive = tab.id == activeTabId
+            val tabBox = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(16, 4, 8, 4)
+                setBackgroundColor(
+                    if (isActive) getColor(R.color.pos_btn_color) else Color.parseColor("#33000000")
+                )
+                layoutParams = when (count) {
+                    1 -> LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                    2 -> LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.5f).apply {
+                        if (idx == 0) marginEnd = 6
+                    }
+                    else -> LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
+                        if (idx < count - 1) marginEnd = 6
+                    }
+                }
                 setOnClickListener {
                     activeTabId = tab.id
                     renderTabsAndTaskbar()
-                    renderActiveTabContent()
-                }
-                setOnLongClickListener {
-                    minimizeTab(tab.id)
-                    true
+                    renderActiveFragment()
                 }
             }
-            tabStripContainer.addView(chip)
+
+            val tvTitle = TextView(this).apply {
+                text = tab.title
+                setTextColor(getColor(R.color.pos_white))
+                textSize = 13sp
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+
+            val btnMin = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                text = "-"
+                setTextColor(getColor(R.color.pos_white))
+                minWidth = 0
+                minimumWidth = 0
+                setPadding(12, 0, 12, 0)
+                setOnClickListener { minimizeTab(tab.id) }
+            }
+
+            val btnClose = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                text = "x"
+                setTextColor(getColor(R.color.pos_white))
+                minWidth = 0
+                minimumWidth = 0
+                setPadding(12, 0, 12, 0)
+                setOnClickListener { closeTab(tab.id) }
+            }
+
+            tabBox.addView(tvTitle)
+            tabBox.addView(btnMin)
+            tabBox.addView(btnClose)
+            tabStripContainer.addView(tabBox)
         }
 
         minimizedBarContainer.removeAllViews()
@@ -295,192 +373,25 @@ class PosMainActivity : AppCompatActivity() {
         }
     }
 
-    private fun renderActiveTabContent() {
+    private fun renderActiveFragment() {
         val id = activeTabId
         if (id == null) {
-            showWelcomeWorkspace()
+            supportFragmentManager.beginTransaction()
+                .replace(R.id.workspaceContainer, WelcomeFragment())
+                .commitAllowingStateLoss()
             return
         }
-        when (id) {
-            "setting" -> bindSettingsWorkspace(initialAdminTab = false)
-            "admin_store" -> {
-                if (userRole == "admin") {
-                    bindSettingsWorkspace(initialAdminTab = true)
-                } else {
-                    showWelcomeWorkspace()
-                }
-            }
-            else -> {
-                workspaceContainer.removeAllViews()
-                val tv = TextView(this).apply {
-                    text = "Modul $id siap dihubungkan ke endpoint D1."
-                    textSize = 16f
-                    setPadding(24, 24, 24, 24)
-                }
-                workspaceContainer.addView(tv)
-            }
-        }
+        val fragment = tabFragments[id] ?: createFragmentForTab(id).also { tabFragments[id] = it }
+        supportFragmentManager.beginTransaction()
+            .replace(R.id.workspaceContainer, fragment, id)
+            .commitAllowingStateLoss()
     }
 
-    private fun showWelcomeWorkspace() {
-        workspaceContainer.removeAllViews()
-        val tv = TextView(this).apply {
-            text = "Selamat Datang di Sistem Backoffice\nPilih menu operasional atau inventori dari panel kiri."
-            textSize = 16f
-            setPadding(28, 28, 28, 28)
-        }
-        workspaceContainer.addView(tv)
+    private fun createFragmentForTab(id: String): Fragment = when (id) {
+        "setting" -> SettingsFragment.newInstance(initialAdminTab = false)
+        "admin_store" -> SettingsFragment.newInstance(initialAdminTab = true)
+        else -> ModulePlaceholderFragment.newInstance(id)
     }
-
-    private fun bindSettingsWorkspace(initialAdminTab: Boolean) {
-        val view = LayoutInflater.from(this).inflate(R.layout.view_settings_workspace, workspaceContainer, false)
-        workspaceContainer.removeAllViews()
-        workspaceContainer.addView(view)
-
-        val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-        val tabGeneral = view.findViewById<MaterialButton>(R.id.tabGeneral)
-        val tabTheme = view.findViewById<MaterialButton>(R.id.tabTheme)
-        val tabAccount = view.findViewById<MaterialButton>(R.id.tabAccount)
-        val tabPrinter = view.findViewById<MaterialButton>(R.id.tabPrinter)
-        val tabDatabase = view.findViewById<MaterialButton>(R.id.tabDatabase)
-        val tabAdminStore = view.findViewById<MaterialButton>(R.id.tabAdminStore)
-
-        val panelGeneral = view.findViewById<View>(R.id.panelGeneral)
-        val panelTheme = view.findViewById<View>(R.id.panelTheme)
-        val panelAccount = view.findViewById<View>(R.id.panelAccount)
-        val panelPrinter = view.findViewById<View>(R.id.panelPrinter)
-        val panelDatabase = view.findViewById<View>(R.id.panelDatabase)
-        val panelAdminStore = view.findViewById<View>(R.id.panelAdminStore)
-
-        tabAdminStore.visibility = if (userRole == "admin") View.VISIBLE else View.GONE
-
-        fun showPanel(target: View) {
-            keyboardHelper.hide()
-            listOf(panelGeneral, panelTheme, panelAccount, panelPrinter, panelDatabase, panelAdminStore)
-                .forEach { it.visibility = if (it == target) View.VISIBLE else View.GONE }
-        }
-
-        tabGeneral.setOnClickListener { showPanel(panelGeneral) }
-        tabTheme.setOnClickListener { showPanel(panelTheme) }
-        tabAccount.setOnClickListener { showPanel(panelAccount) }
-        tabPrinter.setOnClickListener { showPanel(panelPrinter) }
-        tabDatabase.setOnClickListener { showPanel(panelDatabase) }
-        tabAdminStore.setOnClickListener {
-            if (userRole == "admin") showPanel(panelAdminStore)
-        }
-
-        val etStoreName = view.findViewById<TextInputEditText>(R.id.etSettingStoreName)
-        val etStoreAddress = view.findViewById<TextInputEditText>(R.id.etSettingStoreAddress)
-        val tvAccountRoleInfo = view.findViewById<TextView>(R.id.tvAccountRoleInfo)
-        val rbThemeDark = view.findViewById<RadioButton>(R.id.rbThemeDark)
-
-        val etNewTenantId = view.findViewById<TextInputEditText>(R.id.etNewTenantId)
-        val etNewStoreName = view.findViewById<TextInputEditText>(R.id.etNewStoreName)
-        val etNewBusinessType = view.findViewById<TextInputEditText>(R.id.etNewBusinessType)
-        val etNewStoreAddress = view.findViewById<TextInputEditText>(R.id.etNewStoreAddress)
-        val etNewUsername = view.findViewById<TextInputEditText>(R.id.etNewUsername)
-        val etNewFullName = view.findViewById<TextInputEditText>(R.id.etNewFullName)
-        val etNewUserPin = view.findViewById<TextInputEditText>(R.id.etNewUserPin)
-
-        listOf(
-            etStoreName,
-            etStoreAddress,
-            etNewTenantId,
-            etNewStoreName,
-            etNewBusinessType,
-            etNewStoreAddress,
-            etNewUsername,
-            etNewFullName,
-            etNewUserPin
-        ).forEach { keyboardHelper.attachTo(it, autoShowOnFocus = true) }
-
-        etStoreName.setText(prefs.getString("store_name", ""))
-        etStoreAddress.setText(prefs.getString("store_address", ""))
-        tvAccountRoleInfo.text = "Kasir Aktif: ${prefs.getString("username", "-")} | Mode: $userRole"
-        rbThemeDark.isChecked = prefs.getString("theme_mode", "light") == "dark"
-
-        val btnCreateTenantUser = view.findViewById<MaterialButton>(R.id.btnCreateTenantUser)
-        val tvAdminStoreStatus = view.findViewById<TextView>(R.id.tvAdminStoreStatus)
-        btnCreateTenantUser.setOnClickListener {
-            if (userRole != "admin") return@setOnClickListener
-            keyboardHelper.hide()
-            val tenantId = etNewTenantId.text?.toString()?.trim().orEmpty()
-            val newStoreName = etNewStoreName.text?.toString()?.trim().orEmpty()
-            val businessType = etNewBusinessType.text?.toString()?.trim().orEmpty()
-            val address = etNewStoreAddress.text?.toString()?.trim().orEmpty()
-            val newUser = etNewUsername.text?.toString()?.trim().orEmpty()
-            val fullName = etNewFullName.text?.toString()?.trim().orEmpty()
-            val pin = etNewUserPin.text?.toString().orEmpty()
-
-            if (tenantId.isEmpty() || newStoreName.isEmpty() || newUser.isEmpty() || pin.length < 4) {
-                tvAdminStoreStatus.text = "Lengkapi ID Toko, Nama Toko, Username, dan PIN (min. 4 karakter)."
-                return@setOnClickListener
-            }
-
-            val payload = JSONObject().apply {
-                put("tenant_id", tenantId)
-                put("store_name", newStoreName)
-                put("business_type", if (businessType.isEmpty()) "general" else businessType)
-                put("address", address)
-                put("username", newUser)
-                put("full_name", if (fullName.isEmpty()) newUser else fullName)
-                put("pin", pin)
-                put("role", "user")
-            }
-
-            lifecycleScope.launch {
-                val res = postRegisterTenant(payload, prefs.getString("auth_token", "") ?: "")
-                res.onSuccess { json ->
-                    val ok = json.optBoolean("success", false)
-                    tvAdminStoreStatus.text = if (ok) {
-                        "Toko '$tenantId' & user '$newUser' berhasil dibuat."
-                    } else {
-                        json.optString("message", "Gagal membuat toko.")
-                    }
-                }.onFailure { err ->
-                    tvAdminStoreStatus.text = "Error: ${err.localizedMessage ?: "koneksi gagal"}"
-                }
-            }
-        }
-
-        view.findViewById<MaterialButton>(R.id.btnSaveSettings).setOnClickListener {
-            val mode = if (rbThemeDark.isChecked) "dark" else "light"
-            prefs.edit()
-                .putString("store_name", etStoreName.text?.toString()?.trim().orEmpty())
-                .putString("store_address", etStoreAddress.text?.toString()?.trim().orEmpty())
-                .putString("theme_mode", mode)
-                .apply()
-            tvStoreName.text = prefs.getString("store_name", "Toko Utama")
-            Toast.makeText(this, "Pengaturan tersimpan.", Toast.LENGTH_SHORT).show()
-            closeTab(activeTabId ?: "setting")
-        }
-
-        view.findViewById<MaterialButton>(R.id.btnCancelSettings).setOnClickListener {
-            closeTab(activeTabId ?: "setting")
-        }
-
-        showPanel(if (initialAdminTab && userRole == "admin") panelAdminStore else panelGeneral)
-    }
-
-    private suspend fun postRegisterTenant(body: JSONObject, token: String): Result<JSONObject> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val conn = (URL("$WORKER_BASE_URL/api/register").openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"
-                    doOutput = true
-                    connectTimeout = 15000
-                    readTimeout = 15000
-                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                    if (token.isNotBlank()) setRequestProperty("Authorization", "Bearer $token")
-                }
-                conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
-                val code = conn.responseCode
-                val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-                val text = BufferedReader(InputStreamReader(stream)).use { it.readText() }
-                conn.disconnect()
-                JSONObject(text)
-            }
-        }
 
     private fun logout() {
         keyboardHelper.hide()
@@ -504,7 +415,7 @@ class PosMainActivity : AppCompatActivity() {
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 )
-                gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
+                gravity = Gravity.START or Gravity.CENTER_VERTICAL
                 setBackgroundColor(parent.context.getColor(R.color.pos_btn_color))
                 setTextColor(parent.context.getColor(R.color.pos_white))
             }
