@@ -27,6 +27,7 @@ import com.possystem.ui.ImmersiveHelper
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.possystem.main.modules.SettingsFragment
 
 class PosMainActivity : AppCompatActivity() {
 
