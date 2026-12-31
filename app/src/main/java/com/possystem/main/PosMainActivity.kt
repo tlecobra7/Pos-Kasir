@@ -1,11 +1,11 @@
 package com.possystem.main
 
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.graphics.drawable.StateListDrawable
-import android.content.res.ColorStateList
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -28,6 +28,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.possystem.R
+import com.possystem.main.modules.EmployeeManagementFragment
 import com.possystem.main.modules.SettingsFragment
 import com.possystem.ui.FloatingKeyboardHelper
 import com.possystem.ui.ImmersiveHelper
@@ -79,6 +80,10 @@ class PosMainActivity : AppCompatActivity() {
         }
     }
 
+    private fun isSuperAdmin(): Boolean = userRole == "super_admin" || userRole == "admin"
+    private fun isStoreAdmin(): Boolean = userRole == "store_admin"
+    private fun canManageEmployees(): Boolean = isSuperAdmin() || isStoreAdmin()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_pos_main)
@@ -115,7 +120,12 @@ class PosMainActivity : AppCompatActivity() {
         ImmersiveHelper.enableImmersive(this)
 
         tvStoreName.text = storeName
-        tvCashierInfo.text = "Kasir: $username (${if (userRole == "admin") "Admin" else "User"})"
+        val roleLabel = when {
+            isSuperAdmin() -> "SuperAdmin"
+            isStoreAdmin() -> "Admin Toko"
+            else -> "User"
+        }
+        tvCashierInfo.text = "Kasir: $username ($roleLabel)"
 
         rvSidebarMenu.layoutManager = LinearLayoutManager(this)
         renderRootMenu()
@@ -162,13 +172,11 @@ class PosMainActivity : AppCompatActivity() {
             keyboardHelper.hide()
             val willOpen = gearExpandedPanel.visibility != View.VISIBLE
             gearExpandedPanel.visibility = if (willOpen) View.VISIBLE else View.GONE
-            btnOpenAdminStore.visibility = if (willOpen && userRole == "admin") View.VISIBLE else View.GONE
+            btnOpenAdminStore.visibility = if (willOpen && isSuperAdmin()) View.VISIBLE else View.GONE
             btnGearMenu.visibility = if (willOpen) View.GONE else View.VISIBLE
         }
 
-        btnCollapseGear.setOnClickListener {
-            collapseGearPanel()
-        }
+        btnCollapseGear.setOnClickListener { collapseGearPanel() }
 
         btnOpenSettings.setOnClickListener {
             collapseGearPanel()
@@ -177,9 +185,7 @@ class PosMainActivity : AppCompatActivity() {
 
         btnOpenAdminStore.setOnClickListener {
             collapseGearPanel()
-            if (userRole == "admin") {
-                openTab("admin_store", "Admin: Tambah Toko")
-            }
+            if (isSuperAdmin()) openTab("admin_store", "Admin: Kelola Toko")
         }
 
         btnLogoutInline.setOnClickListener {
@@ -209,11 +215,7 @@ class PosMainActivity : AppCompatActivity() {
                     finishAffinity()
                 } else {
                     backPressedTime = now
-                    Toast.makeText(
-                        this@PosMainActivity,
-                        "Tekan Back sekali lagi untuk keluar",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    Toast.makeText(this@PosMainActivity, "Tekan Back sekali lagi untuk keluar", Toast.LENGTH_SHORT).show()
                 }
             }
         })
@@ -221,9 +223,7 @@ class PosMainActivity : AppCompatActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) {
-            ImmersiveHelper.enableImmersive(this)
-        }
+        if (hasFocus) ImmersiveHelper.enableImmersive(this)
     }
 
     override fun onResume() {
@@ -251,8 +251,8 @@ class PosMainActivity : AppCompatActivity() {
             MenuEntry("laporan", "Laporan & Analitik", true),
             MenuEntry("sistem", "Sistem & Database", true)
         )
-        if (userRole == "admin") {
-            items.add(MenuEntry("admin_mode", "Mode Admin (Kelola Toko)", true))
+        if (isSuperAdmin()) {
+            items.add(MenuEntry("admin_mode", "Mode SuperAdmin (Toko)", true))
         }
         rvSidebarMenu.adapter = SidebarMenuAdapter(items) { entry ->
             currentCategory = entry.id
@@ -277,19 +277,24 @@ class PosMainActivity : AppCompatActivity() {
                 MenuEntry("riwayat_transaksi", "Riwayat Transaksi", false),
                 MenuEntry("laporan_penjualan", "Laporan Penjualan Harian", false)
             )
-            "sistem" -> listOf(
-                MenuEntry("setting", "Pengaturan Sistem", false)
-            )
-            "admin_mode" -> if (userRole == "admin") {
-                listOf(MenuEntry("admin_store", "Tambah Toko & Akun User", false))
+            "sistem" -> buildList {
+                add(MenuEntry("setting", "Pengaturan Sistem", false))
+                if (canManageEmployees()) add(MenuEntry("karyawan", "Manajemen Karyawan", false))
+            }
+            "admin_mode" -> if (isSuperAdmin()) {
+                listOf(MenuEntry("admin_store", "Daftar & Tambah Toko", false))
             } else {
                 emptyList()
             }
             else -> emptyList()
         }
         rvSidebarMenu.adapter = SidebarMenuAdapter(subs) { entry ->
-            if (entry.id == "admin_store" && userRole != "admin") {
-                Toast.makeText(this, "Akses khusus Admin.", Toast.LENGTH_SHORT).show()
+            if (entry.id == "admin_store" && !isSuperAdmin()) {
+                Toast.makeText(this, "Akses khusus SuperAdmin.", Toast.LENGTH_SHORT).show()
+                return@SidebarMenuAdapter
+            }
+            if (entry.id == "karyawan" && !canManageEmployees()) {
+                Toast.makeText(this, "Akses khusus Admin Toko.", Toast.LENGTH_SHORT).show()
                 return@SidebarMenuAdapter
             }
             openTab(entry.id, entry.title)
@@ -297,7 +302,8 @@ class PosMainActivity : AppCompatActivity() {
     }
 
     fun openTab(id: String, title: String) {
-        if (id == "admin_store" && userRole != "admin") return
+        if (id == "admin_store" && !isSuperAdmin()) return
+        if (id == "karyawan" && !canManageEmployees()) return
         keyboardHelper.hide()
         openTabs[id] = TabItem(id, title, isMinimized = false)
         if (!tabFragments.containsKey(id)) {
@@ -349,10 +355,7 @@ class PosMainActivity : AppCompatActivity() {
                 setPadding(dp(14), dp(4), if (isActive) dp(6) else dp(14), dp(4))
                 background = tabBg
                 layoutParams = when (count) {
-                    1 -> LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT
-                    )
+                    1 -> LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                     2 -> LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.5f).apply {
                         if (idx == 0) marginEnd = dp(6)
                     }
@@ -376,10 +379,8 @@ class PosMainActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
 
-                        val btnMin = ImageButton(this).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(36), dp(34)).apply {
-                    marginStart = dp(4)
-                }
+            val btnMin = ImageButton(this).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(36), dp(34)).apply { marginStart = dp(4) }
                 setImageResource(R.drawable.ic_win_minimize)
                 background = createWindowControlBackground(Color.parseColor("#44FFFFFF"))
                 scaleType = ImageView.ScaleType.CENTER_INSIDE
@@ -389,9 +390,7 @@ class PosMainActivity : AppCompatActivity() {
             }
 
             val btnClose = ImageButton(this).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(36), dp(34)).apply {
-                    marginStart = dp(2)
-                }
+                layoutParams = LinearLayout.LayoutParams(dp(36), dp(34)).apply { marginStart = dp(2) }
                 setImageResource(R.drawable.ic_win_close)
                 background = createWindowControlBackground(Color.parseColor("#E81123"))
                 scaleType = ImageView.ScaleType.CENTER_INSIDE
@@ -399,7 +398,6 @@ class PosMainActivity : AppCompatActivity() {
                 visibility = if (isActive) View.VISIBLE else View.GONE
                 setOnClickListener { closeTab(tab.id) }
             }
-
 
             tabBox.addView(tvTitle)
             tabBox.addView(btnMin)
@@ -424,33 +422,21 @@ class PosMainActivity : AppCompatActivity() {
         val targetId = activeTabId
 
         if (targetId == null) {
-            tabFragments.values.forEach { frag ->
-                if (frag.isAdded) tx.hide(frag)
-            }
+            tabFragments.values.forEach { if (it.isAdded) tx.hide(it) }
             val welcome = welcomeFragment ?: WelcomeFragment().also { welcomeFragment = it }
-            if (!welcome.isAdded) {
-                tx.add(R.id.workspaceContainer, welcome, "welcome")
-            }
+            if (!welcome.isAdded) tx.add(R.id.workspaceContainer, welcome, "welcome")
             tx.show(welcome)
             tx.commitAllowingStateLoss()
             return
         }
 
         welcomeFragment?.let { if (it.isAdded) tx.hide(it) }
-
-        val targetFragment = tabFragments[targetId] ?: createFragmentForTab(targetId).also {
-            tabFragments[targetId] = it
-        }
+        val targetFragment = tabFragments[targetId] ?: createFragmentForTab(targetId).also { tabFragments[targetId] = it }
 
         tabFragments.forEach { (id, frag) ->
-            if (id != targetId && frag.isAdded) {
-                tx.hide(frag)
-            }
+            if (id != targetId && frag.isAdded) tx.hide(frag)
         }
-
-        if (!targetFragment.isAdded) {
-            tx.add(R.id.workspaceContainer, targetFragment, targetId)
-        }
+        if (!targetFragment.isAdded) tx.add(R.id.workspaceContainer, targetFragment, targetId)
         tx.show(targetFragment)
         tx.commitAllowingStateLoss()
     }
@@ -458,6 +444,7 @@ class PosMainActivity : AppCompatActivity() {
     private fun createFragmentForTab(id: String): Fragment = when (id) {
         "setting" -> SettingsFragment.newInstance(initialAdminTab = false)
         "admin_store" -> SettingsFragment.newInstance(initialAdminTab = true)
+        "karyawan" -> EmployeeManagementFragment.newInstance()
         else -> ModulePlaceholderFragment.newInstance(id)
     }
 
@@ -482,9 +469,7 @@ class PosMainActivity : AppCompatActivity() {
                 layoutParams = RecyclerView.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    bottomMargin = 8
-                }
+                ).apply { bottomMargin = 8 }
                 gravity = Gravity.START or Gravity.CENTER_VERTICAL
                 setBackgroundColor(parent.context.getColor(R.color.pos_btn_color))
                 setTextColor(parent.context.getColor(R.color.pos_white))
@@ -502,36 +487,29 @@ class PosMainActivity : AppCompatActivity() {
     }
 
     class WelcomeFragment : Fragment() {
-        override fun onCreateView(
-            inflater: LayoutInflater,
-            container: ViewGroup?,
-            savedInstanceState: Bundle?
-        ): View = TextView(requireContext()).apply {
-            text = "Selamat Datang di Sistem Backoffice\nPilih menu operasional atau inventori dari panel kiri."
-            textSize = 16f
-            gravity = Gravity.CENTER
-            setPadding(28, 28, 28, 28)
-        }
+        override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
+            TextView(requireContext()).apply {
+                text = "Selamat Datang di Sistem Backoffice\nPilih menu operasional atau inventori dari panel kiri."
+                textSize = 16f
+                gravity = Gravity.CENTER
+                setPadding(28, 28, 28, 28)
+            }
     }
 
     class ModulePlaceholderFragment : Fragment() {
         companion object {
             private const val ARG_MODULE_ID = "module_id"
-            fun newInstance(moduleId: String): ModulePlaceholderFragment =
-                ModulePlaceholderFragment().apply {
-                    arguments = Bundle().apply { putString(ARG_MODULE_ID, moduleId) }
-                }
+            fun newInstance(moduleId: String): ModulePlaceholderFragment = ModulePlaceholderFragment().apply {
+                arguments = Bundle().apply { putString(ARG_MODULE_ID, moduleId) }
+            }
         }
 
-        override fun onCreateView(
-            inflater: LayoutInflater,
-            container: ViewGroup?,
-            savedInstanceState: Bundle?
-        ): View = TextView(requireContext()).apply {
-            val id = arguments?.getString(ARG_MODULE_ID).orEmpty()
-            text = "Modul $id siap dihubungkan ke endpoint D1."
-            textSize = 16f
-            setPadding(24, 24, 24, 24)
-        }
+        override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
+            TextView(requireContext()).apply {
+                val id = arguments?.getString(ARG_MODULE_ID).orEmpty()
+                text = "Modul $id siap dihubungkan ke endpoint D1."
+                textSize = 16f
+                setPadding(24, 24, 24, 24)
+            }
     }
 }
