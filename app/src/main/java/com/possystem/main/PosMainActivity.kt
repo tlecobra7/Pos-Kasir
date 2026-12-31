@@ -346,7 +346,7 @@ class PosMainActivity : AppCompatActivity() {
             val tabBox = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(14), dp(4), dp(6), dp(4))
+                setPadding(dp(14), dp(4), if (isActive) dp(6) else dp(14), dp(4))
                 background = tabBg
                 layoutParams = when (count) {
                     1 -> LinearLayout.LayoutParams(
@@ -376,7 +376,7 @@ class PosMainActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
 
-            val btnMin = ImageButton(this).apply {
+                        val btnMin = ImageButton(this).apply {
                 layoutParams = LinearLayout.LayoutParams(dp(36), dp(34)).apply {
                     marginStart = dp(4)
                 }
@@ -384,6 +384,7 @@ class PosMainActivity : AppCompatActivity() {
                 background = createWindowControlBackground(Color.parseColor("#44FFFFFF"))
                 scaleType = ImageView.ScaleType.CENTER_INSIDE
                 contentDescription = "Minimize"
+                visibility = if (isActive) View.VISIBLE else View.GONE
                 setOnClickListener { minimizeTab(tab.id) }
             }
 
@@ -395,8 +396,10 @@ class PosMainActivity : AppCompatActivity() {
                 background = createWindowControlBackground(Color.parseColor("#E81123"))
                 scaleType = ImageView.ScaleType.CENTER_INSIDE
                 contentDescription = "Tutup Tab"
+                visibility = if (isActive) View.VISIBLE else View.GONE
                 setOnClickListener { closeTab(tab.id) }
             }
+
 
             tabBox.addView(tvTitle)
             tabBox.addView(btnMin)
