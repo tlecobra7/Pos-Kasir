@@ -22,6 +22,7 @@ import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
+import com.possystem.main.PosMainActivity
 
 class SettingsFragment : Fragment() {
 
