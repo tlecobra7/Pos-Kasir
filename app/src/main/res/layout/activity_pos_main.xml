@@ -101,7 +101,9 @@
                 android:padding="10dp" />
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Card Bawah: Tinggi otomatis menyesuaikan isi & panel ekspansi -->
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardBottomActions"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
@@ -112,19 +114,72 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:animateLayoutChanges="true"
                 android:orientation="vertical"
                 android:padding="10dp">
 
+                <!-- Tombol Kembali Sub-Menu (Biru / Warna Utama) -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnBackMenu"
                     android:layout_width="match_parent"
                     android:layout_height="42dp"
                     android:layout_marginBottom="6dp"
                     android:backgroundTint="@color/pos_btn_color"
-                    android:text="Kembali"
+                    android:text="Kembali (Menu)"
                     android:textColor="@color/pos_white"
                     android:visibility="gone"
                     app:cornerRadius="10dp" />
+
+                <!-- Panel Ekspansi Pengaturan & Keluar (Inline) -->
+                <LinearLayout
+                    android:id="@+id/gearExpandedPanel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="6dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnOpenSettings"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp"
+                        android:layout_marginBottom="6dp"
+                        android:backgroundTint="#0284C7"
+                        android:text="Pengaturan Sistem"
+                        android:textColor="@color/pos_white"
+                        app:cornerRadius="10dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnOpenAdminStore"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp"
+                        android:layout_marginBottom="6dp"
+                        android:backgroundTint="#0F766E"
+                        android:text="Admin: Tambah Toko &amp; User"
+                        android:textColor="@color/pos_white"
+                        android:visibility="gone"
+                        app:cornerRadius="10dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnLogoutInline"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp"
+                        android:layout_marginBottom="6dp"
+                        android:backgroundTint="#DC2626"
+                        android:text="Keluar (Logout)"
+                        android:textColor="@color/pos_white"
+                        app:cornerRadius="10dp" />
+
+                    <!-- Tombol Kembali Khusus Menutup Panel (Dibedakan Warnanya) -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnCollapseGear"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp"
+                        android:backgroundTint="#475569"
+                        android:text="Kembali (Tutup Panel)"
+                        android:textColor="@color/pos_white"
+                        app:cornerRadius="10dp" />
+                </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnGearMenu"
@@ -153,24 +208,17 @@
             android:layout_height="match_parent"
             android:orientation="vertical">
 
-            <!-- Bar Tab Multi-Window -->
-            <HorizontalScrollView
-                android:id="@+id/tabStripScroll"
+            <!-- Bar Tab Multi-Window (2 tab = 50:50, 3+ tab = rata) -->
+            <LinearLayout
+                android:id="@+id/tabStripContainer"
                 android:layout_width="match_parent"
                 android:layout_height="46dp"
                 android:background="@color/pos_header_bg"
-                android:scrollbars="none">
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="8dp" />
 
-                <LinearLayout
-                    android:id="@+id/tabStripContainer"
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="8dp" />
-            </HorizontalScrollView>
-
-            <!-- Konten Tab Aktif -->
+            <!-- Host Fragment Per Modul -->
             <FrameLayout
                 android:id="@+id/workspaceContainer"
                 android:layout_width="match_parent"
@@ -181,7 +229,7 @@
             <HorizontalScrollView
                 android:id="@+id/minimizedBarScroll"
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
+                android:layout_height="42dp"
                 android:background="#F1F5F9"
                 android:scrollbars="none"
                 android:visibility="gone">
