@@ -2,6 +2,10 @@ package com.possystem.main
 
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.graphics.drawable.StateListDrawable
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -12,6 +16,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -28,8 +34,6 @@ import com.possystem.ui.ImmersiveHelper
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import android.widget.ImageButton
-import android.widget.ImageView
 
 class PosMainActivity : AppCompatActivity() {
 
@@ -119,6 +123,32 @@ class PosMainActivity : AppCompatActivity() {
 
         renderTabsAndTaskbar()
         renderActiveFragment()
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun createWindowControlBackground(pressedColor: Int): RippleDrawable {
+        val radius = dp(6).toFloat()
+        val pressedShape = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radius
+            setColor(pressedColor)
+        }
+        val normalShape = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radius
+            setColor(Color.TRANSPARENT)
+        }
+        val states = StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), pressedShape)
+            addState(intArrayOf(), normalShape)
+        }
+        val mask = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radius
+            setColor(Color.WHITE)
+        }
+        return RippleDrawable(ColorStateList.valueOf(Color.parseColor("#55FFFFFF")), states, mask)
     }
 
     private fun setupBottomActions() {
@@ -307,23 +337,27 @@ class PosMainActivity : AppCompatActivity() {
 
         visibleTabs.forEachIndexed { idx, tab ->
             val isActive = tab.id == activeTabId
+            val tabBg = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(8).toFloat()
+                setColor(if (isActive) getColor(R.color.pos_btn_color) else Color.parseColor("#33000000"))
+            }
+
             val tabBox = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(16, 4, 8, 4)
-                setBackgroundColor(
-                    if (isActive) getColor(R.color.pos_btn_color) else Color.parseColor("#33000000")
-                )
+                setPadding(dp(14), dp(4), dp(6), dp(4))
+                background = tabBg
                 layoutParams = when (count) {
                     1 -> LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT
                     )
                     2 -> LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.5f).apply {
-                        if (idx == 0) marginEnd = 6
+                        if (idx == 0) marginEnd = dp(6)
                     }
                     else -> LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
-                        if (idx < count - 1) marginEnd = 6
+                        if (idx < count - 1) marginEnd = dp(6)
                     }
                 }
                 setOnClickListener {
@@ -343,25 +377,25 @@ class PosMainActivity : AppCompatActivity() {
             }
 
             val btnMin = ImageButton(this).apply {
-              layoutParams = LinearLayout.LayoutParams(dp(36), dp(34)).apply {
-                  marginStart = dp(4)
-              }
-              setImageResource(R.drawable.ic_win_minimize)
-              setBackgroundResource(R.drawable.bg_win_control_btn)
-              scaleType = ImageView.ScaleType.CENTER_INSIDE
-              contentDescription = "Minimize"
-              setOnClickListener { minimizeTab(tab.id) }
+                layoutParams = LinearLayout.LayoutParams(dp(36), dp(34)).apply {
+                    marginStart = dp(4)
+                }
+                setImageResource(R.drawable.ic_win_minimize)
+                background = createWindowControlBackground(Color.parseColor("#44FFFFFF"))
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+                contentDescription = "Minimize"
+                setOnClickListener { minimizeTab(tab.id) }
             }
-            
+
             val btnClose = ImageButton(this).apply {
-              layoutParams = LinearLayout.LayoutParams(dp(36), dp(34)).apply {
-                  marginStart = dp(2)
-              }
-              setImageResource(R.drawable.ic_win_close)
-              setBackgroundResource(R.drawable.bg_win_close_btn)
-              scaleType = ImageView.ScaleType.CENTER_INSIDE
-              contentDescription = "Tutup Tab"
-              setOnClickListener { closeTab(tab.id) }
+                layoutParams = LinearLayout.LayoutParams(dp(36), dp(34)).apply {
+                    marginStart = dp(2)
+                }
+                setImageResource(R.drawable.ic_win_close)
+                background = createWindowControlBackground(Color.parseColor("#E81123"))
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+                contentDescription = "Tutup Tab"
+                setOnClickListener { closeTab(tab.id) }
             }
 
             tabBox.addView(tvTitle)
@@ -497,7 +531,4 @@ class PosMainActivity : AppCompatActivity() {
             setPadding(24, 24, 24, 24)
         }
     }
-
-    private fun dp(value: Int): Int =
-      (value * resources.displayMetrics.density).toInt()
 }
