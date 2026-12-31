@@ -25,7 +25,7 @@ import java.util.Locale
 
 class SettingsFragment : Fragment() {
 
-    private companion object {
+    companion object {
         const val ARG_INITIAL_ADMIN_TAB = "initial_admin_tab"
         const val WORKER_BASE_URL = "https://pos-api.abdul-muhamad96.workers.dev"
         const val PREFS_NAME = "pos_session_prefs"
