@@ -33,6 +33,9 @@ import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.activity.OnBackPressedCallback
+import android.widget.Toast
+import com.possystem.ui.ImmersiveHelper
 
 class PosMainActivity : AppCompatActivity() {
 
@@ -71,6 +74,30 @@ class PosMainActivity : AppCompatActivity() {
         }
     }
 
+    private var backPressedTime = 0L
+
+    private fun setupBackToExit() {
+      onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+          override fun handleOnBackPressed() {
+              if (keyboardHelper.isShowing()) {
+                  keyboardHelper.hide()
+                  return
+              }
+              val now = System.currentTimeMillis()
+              if (now - backPressedTime < 2000L) {
+                  finishAffinity()
+              } else {
+                  backPressedTime = now
+                  Toast.makeText(
+                      this@PosMainActivity,
+                      "Tekan Back sekali lagi untuk keluar",
+                      Toast.LENGTH_SHORT
+                  ).show()
+              }
+          }
+      })
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_pos_main)
@@ -97,6 +124,9 @@ class PosMainActivity : AppCompatActivity() {
             prefsName = PREFS_NAME,
             onEnterAction = { keyboardHelper.hide() }
         )
+
+        setupBackToExit()
+        ImmersiveHelper.enableImmersive(this)
 
         tvStoreName.text = storeName
         tvCashierInfo.text = "Kasir: $username (${if (userRole == "admin") "Admin" else "User"})"
@@ -131,6 +161,13 @@ class PosMainActivity : AppCompatActivity() {
 
         showWelcomeWorkspace()
         renderTabsAndTaskbar()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+      super.onWindowFocusChanged(hasFocus)
+      if (hasFocus) {
+          ImmersiveHelper.enableImmersive(this)
+      }
     }
 
     override fun onResume() {
