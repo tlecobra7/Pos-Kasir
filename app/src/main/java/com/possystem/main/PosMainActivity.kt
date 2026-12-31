@@ -22,12 +22,12 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.possystem.R
+import com.possystem.main.modules.SettingsFragment
 import com.possystem.ui.FloatingKeyboardHelper
 import com.possystem.ui.ImmersiveHelper
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import com.possystem.main.modules.SettingsFragment
 
 class PosMainActivity : AppCompatActivity() {
 
@@ -334,7 +334,7 @@ class PosMainActivity : AppCompatActivity() {
             val tvTitle = TextView(this).apply {
                 text = tab.title
                 setTextColor(getColor(R.color.pos_white))
-                textSize = 13sp
+                textSize = 13f
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
