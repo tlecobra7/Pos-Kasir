@@ -28,6 +28,8 @@ import com.possystem.ui.ImmersiveHelper
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import android.widget.ImageButton
+import android.widget.ImageView
 
 class PosMainActivity : AppCompatActivity() {
 
@@ -340,22 +342,26 @@ class PosMainActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
 
-            val btnMin = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-                text = "-"
-                setTextColor(getColor(R.color.pos_white))
-                minWidth = 0
-                minimumWidth = 0
-                setPadding(12, 0, 12, 0)
-                setOnClickListener { minimizeTab(tab.id) }
+            val btnMin = ImageButton(this).apply {
+              layoutParams = LinearLayout.LayoutParams(dp(36), dp(34)).apply {
+                  marginStart = dp(4)
+              }
+              setImageResource(R.drawable.ic_win_minimize)
+              setBackgroundResource(R.drawable.bg_win_control_btn)
+              scaleType = ImageView.ScaleType.CENTER_INSIDE
+              contentDescription = "Minimize"
+              setOnClickListener { minimizeTab(tab.id) }
             }
-
-            val btnClose = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-                text = "x"
-                setTextColor(getColor(R.color.pos_white))
-                minWidth = 0
-                minimumWidth = 0
-                setPadding(12, 0, 12, 0)
-                setOnClickListener { closeTab(tab.id) }
+            
+            val btnClose = ImageButton(this).apply {
+              layoutParams = LinearLayout.LayoutParams(dp(36), dp(34)).apply {
+                  marginStart = dp(2)
+              }
+              setImageResource(R.drawable.ic_win_close)
+              setBackgroundResource(R.drawable.bg_win_close_btn)
+              scaleType = ImageView.ScaleType.CENTER_INSIDE
+              contentDescription = "Tutup Tab"
+              setOnClickListener { closeTab(tab.id) }
             }
 
             tabBox.addView(tvTitle)
@@ -491,4 +497,7 @@ class PosMainActivity : AppCompatActivity() {
             setPadding(24, 24, 24, 24)
         }
     }
+
+    private fun dp(value: Int): Int =
+      (value * resources.displayMetrics.density).toInt()
 }
