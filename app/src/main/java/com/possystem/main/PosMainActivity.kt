@@ -5,7 +5,9 @@ import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.TextUtils
 import android.view.Gravity
+import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -59,6 +61,7 @@ class PosMainActivity : AppCompatActivity() {
     private var currentCategory: String? = null
     private val openTabs = linkedMapOf<String, TabItem>()
     private val tabFragments = mutableMapOf<String, Fragment>()
+    private var welcomeFragment: WelcomeFragment? = null
     private var activeTabId: String? = null
     private var backPressedTime = 0L
 
@@ -131,8 +134,7 @@ class PosMainActivity : AppCompatActivity() {
         }
 
         btnCollapseGear.setOnClickListener {
-            gearExpandedPanel.visibility = View.GONE
-            btnGearMenu.visibility = View.VISIBLE
+            collapseGearPanel()
         }
 
         btnOpenSettings.setOnClickListener {
@@ -333,7 +335,7 @@ class PosMainActivity : AppCompatActivity() {
                 setTextColor(getColor(R.color.pos_white))
                 textSize = 13sp
                 maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
+                ellipsize = TextUtils.TruncateAt.END
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
 
@@ -374,17 +376,39 @@ class PosMainActivity : AppCompatActivity() {
     }
 
     private fun renderActiveFragment() {
-        val id = activeTabId
-        if (id == null) {
-            supportFragmentManager.beginTransaction()
-                .replace(R.id.workspaceContainer, WelcomeFragment())
-                .commitAllowingStateLoss()
+        val tx = supportFragmentManager.beginTransaction()
+        val targetId = activeTabId
+
+        if (targetId == null) {
+            tabFragments.values.forEach { frag ->
+                if (frag.isAdded) tx.hide(frag)
+            }
+            val welcome = welcomeFragment ?: WelcomeFragment().also { welcomeFragment = it }
+            if (!welcome.isAdded) {
+                tx.add(R.id.workspaceContainer, welcome, "welcome")
+            }
+            tx.show(welcome)
+            tx.commitAllowingStateLoss()
             return
         }
-        val fragment = tabFragments[id] ?: createFragmentForTab(id).also { tabFragments[id] = it }
-        supportFragmentManager.beginTransaction()
-            .replace(R.id.workspaceContainer, fragment, id)
-            .commitAllowingStateLoss()
+
+        welcomeFragment?.let { if (it.isAdded) tx.hide(it) }
+
+        val targetFragment = tabFragments[targetId] ?: createFragmentForTab(targetId).also {
+            tabFragments[targetId] = it
+        }
+
+        tabFragments.forEach { (id, frag) ->
+            if (id != targetId && frag.isAdded) {
+                tx.hide(frag)
+            }
+        }
+
+        if (!targetFragment.isAdded) {
+            tx.add(R.id.workspaceContainer, targetFragment, targetId)
+        }
+        tx.show(targetFragment)
+        tx.commitAllowingStateLoss()
     }
 
     private fun createFragmentForTab(id: String): Fragment = when (id) {
@@ -411,10 +435,12 @@ class PosMainActivity : AppCompatActivity() {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
             val btn = MaterialButton(parent.context).apply {
-                layoutParams = ViewGroup.LayoutParams(
+                layoutParams = RecyclerView.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
-                )
+                ).apply {
+                    bottomMargin = 8
+                }
                 gravity = Gravity.START or Gravity.CENTER_VERTICAL
                 setBackgroundColor(parent.context.getColor(R.color.pos_btn_color))
                 setTextColor(parent.context.getColor(R.color.pos_white))
@@ -429,5 +455,39 @@ class PosMainActivity : AppCompatActivity() {
         }
 
         override fun getItemCount(): Int = items.size
+    }
+
+    class WelcomeFragment : Fragment() {
+        override fun onCreateView(
+            inflater: LayoutInflater,
+            container: ViewGroup?,
+            savedInstanceState: Bundle?
+        ): View = TextView(requireContext()).apply {
+            text = "Selamat Datang di Sistem Backoffice\nPilih menu operasional atau inventori dari panel kiri."
+            textSize = 16f
+            gravity = Gravity.CENTER
+            setPadding(28, 28, 28, 28)
+        }
+    }
+
+    class ModulePlaceholderFragment : Fragment() {
+        companion object {
+            private const val ARG_MODULE_ID = "module_id"
+            fun newInstance(moduleId: String): ModulePlaceholderFragment =
+                ModulePlaceholderFragment().apply {
+                    arguments = Bundle().apply { putString(ARG_MODULE_ID, moduleId) }
+                }
+        }
+
+        override fun onCreateView(
+            inflater: LayoutInflater,
+            container: ViewGroup?,
+            savedInstanceState: Bundle?
+        ): View = TextView(requireContext()).apply {
+            val id = arguments?.getString(ARG_MODULE_ID).orEmpty()
+            text = "Modul $id siap dihubungkan ke endpoint D1."
+            textSize = 16f
+            setPadding(24, 24, 24, 24)
+        }
     }
 }
